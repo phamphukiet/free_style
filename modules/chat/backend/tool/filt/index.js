@@ -66,7 +66,7 @@ const FINISH = {
 async function route({ text, mode }) {
   const commands = candidatesOf({ mode, maxArgs: config.routerMaxArgs });
   if (commands.length === 0) return toChat({ reason: "no-commands" });
-  const system = systemOf({ mode, commands, catalog: catalogOf() });
+  const system = systemOf({ commands});
   const out = await classify({
     system,
     text,
