@@ -2,13 +2,13 @@
 // Chạy 1 lệnh đã đủ lệnh + tham số + đối tượng: xác nhận (danger) → chạy → câu trả lời mẫu.
 // Trả dạng của tầng: { done: true, content }. Dùng chung cho mọi tầng.
 
-const reply = require("../../reply-format");
-const { createLog } = require("../../../../../../shared/log");
+const reply = require("../reply-format");
+const { createLog } = require("../../../../../shared/log");
 const log = createLog({ filename: __filename, topic: "command" });
 
 const busRun = (call) =>
-  require("../../../../../../shared/command").getBus().run(call);
-const askLazy = (options) => require("../../confirm").askUser(options);
+  require("../../../../../shared/command").getBus().run(call);
+const askLazy = (options) => require("../confirm").askUser(options);
 
 const say = (content) => ({ done: true, content });
 

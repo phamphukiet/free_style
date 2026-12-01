@@ -1,19 +1,15 @@
 // index.js
-// Lọc lệnh bằng 1 lượt LLM (prompt cố định): agent chỉ rút { lệnh, tham số } từ danh sách lệnh đơn giản
-// của mode. null / lỗi / không chắc → { handled: false } để chat tự do xử lý.
-// Trả cùng dạng handleCommand cũ: { handled, content } (+ notice khi cần báo người dùng).
+// Điều phối: pick → kiểm tra đối tượng đã có chưa → (chạy lệnh | fill creator → chạy).
+// Trả { handled, content } hoặc { handled:false, notice } để chat tự do xử lý.
 
 const { toSchema } = require("../../../../../shared/command/args.js");
 const { createLog } = require("../../../../../shared/log");
-const config = require("../../config");
 const reply = require("../reply-format");
 const { resolveEntities } = require("../resolve-entity");
-const { candidatesOf, catalogOf } = require("./common/candidates");
-const { execute } = require("./common/execute");
-const { systemOf, retryText } = require("./prompt");
-const { askRouter } = require("./ask");
-const { verifyReply } = require("./verify");
-const { outcomeOf } = require("./outcome");
+const { candidatesOf } = require("./candidates");
+const { execute } = require("./execute");
+const { pick } = require("./pick");
+const { fill } = require("./fill");
 
 const log = createLog({ filename: __filename, topic: "command" });
 
@@ -25,65 +21,67 @@ function toChat({ reason, notice = "" }) {
   return { handled: false, notice };
 }
 
-async function classify({ system, text, prompt, commands, attempt }) {
-  const asked = await askRouter({ system, text: prompt });
-  const result = asked.ok ? verifyReply({ raw: asked.raw, commands }) : asked;
-  const step = outcomeOf({ result, attempt, maxRetry: config.routerRetries });
-  log.say({
-    task: "Classify",
-    message: `attempt=${attempt} ${step.action} ${step.reason}`,
-  });
-  if (step.action !== "retry") return { step, result };
-  const again = retryText({ text, message: step.message });
-  return classify({
-    system,
-    text,
-    prompt: again,
-    commands,
-    attempt: attempt + 1,
-  });
-}
+const noticeOf = ({ kind, message }) =>
+  kind === "infra"
+    ? `Bộ lọc lệnh tạm không dùng được: ${message}. Đã chuyển sang chat tự do.`
+    : "Chưa hiểu yêu cầu thành lệnh, đã chuyển sang chat tự do.";
 
-async function runResolved({ command, args }) {
-  const schema = toSchema(command.args);
-  const picked = await resolveEntities({ schema, values: args });
-  if (picked.crowded) return handled(reply.crowded(picked.crowded));
-  if (!picked.args)
-    return toChat({ reason: `missing-target ${picked.missing}` });
-  const done = await execute({
-    command,
-    args: picked.args,
-    targets: picked.targets,
-  });
+async function create({ creator, text, route }) {
+  const filled = await fill({ command: creator, text, route });
+  if (!filled.ok) {
+    return toChat({
+      reason: `fill ${filled.message}`,
+      notice: noticeOf(filled),
+    });
+  }
+  const done = await execute({ command: creator, args: filled.args });
   return handled(done.content);
 }
 
-const FINISH = {
-  chat: ({ step }) => toChat(step),
-  resolve: ({ result }) => runResolved(result),
-};
+async function run({ picked, commands, text, route }) {
+  const { command, args } = picked;
+  const creator = commands.find((c) => c.creator);
+  if (command.creator) return create({ creator: command, text, route });
 
-async function route({ text, mode }) {
-  const commands = candidatesOf({ mode, maxArgs: config.routerMaxArgs });
-  if (commands.length === 0) return toChat({ reason: "no-commands" });
-  const system = systemOf({ commands});
-  const out = await classify({
-    system,
-    text,
-    prompt: text,
-    commands,
-    attempt: 0,
+  const found = await resolveEntities({
+    schema: toSchema(command.args),
+    values: args,
   });
-  return FINISH[out.step.action](out);
+  if (found.crowded) return handled(reply.crowded(found.crowded));
+  if (found.args) {
+    const done = await execute({
+      command,
+      args: found.args,
+      targets: found.targets,
+    });
+    return handled(done.content);
+  }
+  // Đối tượng chưa có: chỉ tạo mới khi lệnh không phá huỷ (xoá cái không có không được thành tạo).
+  if (!creator || command.danger) return handled(reply.missing(found.missing));
+  return create({ creator, text, route });
 }
 
-/** @param {{ text: string, mode: string }} args */
-function runFilt({ text, mode }) {
+async function filter({ text, mode, route }) {
+  const commands = candidatesOf({ mode });
+  if (commands.length === 0) return toChat({ reason: "no commands" });
+  const picked = await pick({ commands, text, route });
+  if (!picked.ok) {
+    return toChat({
+      reason: `pick ${picked.message}`,
+      notice: noticeOf(picked),
+    });
+  }
+  if (picked.free) return toChat({ reason: "free" });
+  return run({ picked, commands, text, route });
+}
+
+/** @param {{ text: string, mode: string, route?: object }} args */
+function runFilt({ text, mode, route }) {
   if (!mode) return Promise.resolve(PASS);
   return log.say({
     task: "Filter",
     message: text,
-    run: () => route({ text, mode }),
+    run: () => filter({ text, mode, route }),
     fallback: PASS,
   });
 }

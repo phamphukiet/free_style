@@ -2,13 +2,13 @@
 // Danh sách lệnh ứng viên: lọc bus.list() theo mode, chỉ lấy lệnh "đơn giản"
 // (≤ maxArgs tham số, kiểu string/number/boolean). Require lười để test chạy bằng node thuần.
 
-const { toSchema } = require("../../../../../../shared/command/args.js");
-const { modulesOfMode } = require("../../modes");
+const { toSchema } = require("../../../../../shared/command/args.js");
+const { modulesOfMode } = require("../modes.js");
 
 const SIMPLE = new Set(["string", "number", "boolean"]);
 
 const busList = () =>
-  require("../../../../../../shared/command").getBus().list();
+  require("../../../../../shared/command/index.js").getBus().list();
 
 const sameCommand = (a, b) => a.module === b.module && a.name === b.name;
 

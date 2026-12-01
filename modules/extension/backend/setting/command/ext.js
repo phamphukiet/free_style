@@ -8,7 +8,26 @@ const { eachTarget } = require("../../../../../shared/command/each.js");
 const TARGETS = {
   targets: { type: "string", many: true, entity: "extension" },
 };
-const { CONTRACT } = require("../../domain/contract");
+const { getRuntime } = require("../../adapters/runtimes");
+
+const GUIDE = `Write ONE JavaScript extension:
+- All text is English, short English name (1-3 words).
+- NEVER add an on/off setting (enabled, active...). The app already has its own switch; run() only executes while the extension is on.
+- run({ settings, commands }) does the work directly. It runs again whenever a setting changes.
+- Only call commands as commands.<module>.<command>(args).
+Example:
+module.exports = {
+  name: "Auto Save",
+  settings: {
+    seconds: { label: "Save every (seconds)", default: 60 },
+  },
+  run({ settings, commands }) {
+    setInterval(() => {
+      commands.editor.saveAll();
+    }, settings.seconds * 1000);
+  },
+};`;
+
 const confirm = (options) =>
   getService({ id: "confirm", needs: ["ask"] })?.ask(options) ?? false;
 
@@ -52,7 +71,7 @@ module.exports = {
     label: "Create and enable an extension",
     aliases: ["create"],
     runIn: "main",
-    guide: CONTRACT,
+    guide: GUIDE,
     args: {
       name: "string",
       code: {
@@ -61,6 +80,7 @@ module.exports = {
           "full JavaScript source of the extension (module.exports = {...})",
       },
     },
+    creator: true,
     run: build,
   },
   remove: {

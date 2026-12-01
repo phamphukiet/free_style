@@ -4,7 +4,11 @@ const { pickProvider } = require("../select/selector");
 const { buildContext, resolveKey } = require("./context");
 const { runChat } = require("./run");
 const { runFilt } = require("../tool/filt");
-
+const routeOf = ({ providerId, keyId, model }) => ({
+  providerId,
+  keyId,
+  model,
+});
 const fail = (code, message) => ({ ok: false, error: { code, message } });
 
 // Chỉ lưu khi thành công -> history của lượt này chưa chứa tin đang gửi.
@@ -22,14 +26,17 @@ function saveTurn(ctx, reply) {
 }
 
 async function handleSend(payload, notify) {
-  const ctx = buildContext(payload);
-  const routed = await runFilt({ text: payload.message, mode: payload.mode });
-  if (routed.handled) {
-    const reply = await runChat(ctx, provider, apiKey, notify);
-    const final = { ...reply, notice: reply.notice || routed.notice };
-    saveTurn(ctx, final);
-    return { ok: true, ...final };
-  }
+    const ctx = buildContext(payload);
+    const routed = await runFilt({
+      text: payload.message,
+      mode: payload.mode,
+      route: routeOf(ctx),
+    });
+    if (routed.handled) {
+      const done = { content: routed.content, tokenUsed: 0, notice: "" };
+      saveTurn(ctx, done);
+      return { ok: true, ...done };
+    }
   const provider = pickProvider(ctx.providerId);
   if (!provider) {
     return fail(
@@ -42,8 +49,9 @@ async function handleSend(payload, notify) {
     if (!apiKey)
       return fail("NO_KEY", `Chưa có API key hợp lệ cho "${ctx.providerId}".`);
     const reply = await runChat(ctx, provider, apiKey, notify);
-    saveTurn(ctx, reply);
-    return { ok: true, ...reply };
+    const final = { ...reply, notice: reply.notice || routed.notice };
+    saveTurn(ctx, final);
+    return { ok: true, ...final };
   } catch (error) {
     return fail(error.code || "SEND_FAILED", error.message);
   }

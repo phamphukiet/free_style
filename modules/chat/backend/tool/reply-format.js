@@ -14,7 +14,7 @@ function done({ command, items, sent }) {
     : ".";
   return head + okPart + badPart;
 }
-
+const missing = (name) => `Không tìm thấy “${name}”.`;
 const cancelled = () => "Đã huỷ, không có gì bị thay đổi.";
 const failed = (error) => `Lỗi: ${error.message}`;
 const pickCommand = (options) =>
@@ -22,4 +22,4 @@ const pickCommand = (options) =>
 const crowded = ({ name, hits }) =>
   `“${name}” khớp nhiều mục: ${hits.map((h) => h.label).join(", ")}. Hãy gõ rõ hơn (ví dụ đường dẫn đầy đủ).`;
 
-module.exports = { done, cancelled, failed, pickCommand, crowded };
+module.exports = { done, cancelled, failed, pickCommand, crowded, missing };

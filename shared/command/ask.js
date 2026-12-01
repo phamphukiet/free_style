@@ -1,6 +1,6 @@
 // shared/command/ask.js
-// Hỏi agent "manager" 1 lượt, không tool. Thiếu agent/provider/key thì ném lỗi.
-// Require lười: test chạy bằng node thuần không bị kéo theo electron.
+const { createLog } = require("../log");
+const log = createLog({ filename: __filename, topic: "command" });
 
 const NO_AGENTS = Object.freeze({ get: () => null });
 
@@ -14,29 +14,66 @@ function keyOf({ providerId, keyId }) {
   return entry ? decrypt(entry) : null;
 }
 
-/** @param {{ system: string, text: string }} args */
-async function ask({ system, text }) {
-  const {
-    getService,
-    getCapability,
-  } = require("../core/capability-registry.js");
-  const agents = getService({
-    id: "agents",
-    needs: ["get"],
-    fallback: NO_AGENTS,
+const usable = (route) => Boolean(route?.providerId && route?.model);
+
+function managerRoute() {
+  const { getService } = require("../core/capability-registry.js");
+  return getService({ id: "agents", needs: ["get"], fallback: NO_AGENTS }).get({
+    id: "manager",
   });
-  const agent = agents.get({ id: "manager" });
+}
+
+function prepare(route) {
+  const { getCapability } = require("../core/capability-registry.js");
+  const picked = usable(route) ? route : managerRoute();
   const provider =
-    agent && getCapability({ kind: "provider", id: agent.providerId });
-  const apiKey = provider && keyOf(agent);
-  if (!apiKey) throw new Error('agent "manager" chưa gán provider/key');
+    picked && getCapability({ kind: "provider", id: picked.providerId });
+  const apiKey = provider && keyOf(picked);
+  if (!apiKey) throw new Error("chưa có provider/key cho router");
+  return { picked, provider, apiKey };
+}
+
+/** Hỏi tự do, trả chữ. Dùng cho nhịp cần sinh code. */
+async function ask({ system, text, route }) {
+  const { picked, provider, apiKey } = prepare(route);
   const reply = await provider.client.chatCompletion(
     apiKey,
     text,
-    agent.model,
+    picked.model,
     system,
   );
   return typeof reply === "object" ? reply.content : reply;
 }
 
-module.exports = { ask };
+/**
+ * Hỏi qua đường chatWithTools (đường chat đang chạy ổn), ép trả lời bằng đúng 1 tool.
+ * Trả về args của tool; không gọi tool thì ném lỗi.
+ * @param {{ system: string, text: string, route?: object, tool: { name: string, description: string, parameters: object } }} args
+ */
+async function askTool({ system, text, route, tool }) {
+  const { picked, provider, apiKey } = prepare(route);
+  if (!provider.client.chatWithTools)
+    throw new Error(`${picked.providerId} không hỗ trợ tool`);
+  const start = Date.now();
+  let captured = null;
+  log.say({
+    task: "Send",
+    message: `${picked.providerId}/${picked.model} tool=${tool.name} system=${system.length} chars`,
+  });
+  await provider.client.chatWithTools(apiKey, text, picked.model, {
+    systemPrompt: system,
+    toolSpecs: [tool],
+    executeToolCall: async (name, args = {}) => {
+      if (name === tool.name) captured = args;
+      return { ok: true };
+    },
+  });
+  log.say({
+    task: "Reply",
+    message: `${Date.now() - start}ms called=${Boolean(captured)}`,
+  });
+  if (!captured) throw new Error("agent không gọi tool");
+  return captured;
+}
+
+module.exports = { ask, askTool, keyOf };

@@ -3,7 +3,60 @@
 // Vẫn nhận dạng cũ { tênArg: "string" } để lệnh hiện có không phải sửa.
 
 const toSpec = (spec) => (typeof spec === "string" ? { type: spec } : spec);
+const typeText = (spec) => (spec.many ? `${spec.type}[]` : spec.type);
+const CAST = { string: String, number: Number, boolean: (v) => v };
 
+const castValue = ({ spec, value }) => {
+  const cast = CAST[spec.type] ?? ((v) => v);
+  return spec.many ? [].concat(value).map((v) => cast(v)) : cast(value);
+};
+
+/** Tên tham số thường (không phải generated), theo thứ tự khai báo. */
+const plainKeys = ({ schema = {} }) =>
+  Object.entries(toSchema(schema))
+    .filter(([, spec]) => !spec.generated)
+    .map(([key]) => key);
+
+/** Mảng value theo vị trí → args. Lệnh chỉ có 1 tham số many thì cả mảng là giá trị của nó. */
+function fromValues({ schema, values }) {
+  const specs = toSchema(schema);
+  const keys = plainKeys({ schema });
+  const single = keys.length === 1 && specs[keys[0]].many;
+  const picked = single ? [values] : values;
+  return Object.fromEntries(
+    keys
+      .map((key, i) => [key, picked[i]])
+      .filter(([, value]) => value != null)
+      .map(([key, value]) => [key, castValue({ spec: specs[key], value })]),
+  );
+}
+
+function noteOf(spec) {
+  if (spec.generated)
+    return `in a fenced code block, not in the array: ${spec.generated}`;
+  if (spec.entity)
+    return `${spec.entity} name exactly as the user typed it, not an id`;
+  return "";
+}
+
+function describeArg([key, spec]) {
+  const note = noteOf(spec);
+  const head = `${key}${spec.optional ? "?" : ""}: ${typeText(spec)}`;
+  return note ? `${head} - ${note}` : head;
+}
+
+// ["target: string - setting name exactly as ...", "value: string"]
+/** @param {{ schema?: object }} args */
+const describeArgs = ({ schema = {} }) =>
+  Object.entries(toSchema(schema)).map(describeArg);
+
+// Tham số do LLM sinh nguyên khối (VD code ext): lấy từ khối ```, không nằm trong mảng JSON.
+/** @param {{ schema?: object }} args */
+const generatedKeys = ({ schema = {} }) =>
+  Object.entries(toSchema(schema))
+    .filter(([, spec]) => spec.generated)
+    .map(([key]) => key);
+    
 const toSchema = (args = {}) =>
   Object.fromEntries(Object.entries(args).map(([k, s]) => [k, toSpec(s)]));
 
@@ -31,4 +84,4 @@ function argsError({ schema = {}, args }) {
   return null;
 }
 
-module.exports = { toSchema, argsError };
+module.exports = { toSchema, argsError, describeArgs, generatedKeys, fromValues, plainKeys };

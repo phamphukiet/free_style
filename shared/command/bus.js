@@ -14,6 +14,7 @@ function describe({ moduleId, name, def }) {
     aliases: def.aliases ?? [],
     runIn: def.runIn ?? "renderer",
     danger: Boolean(def.danger),
+    creator: Boolean(def.creator),
     args: def.args,
     guide: def.guide,
   };
