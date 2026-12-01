@@ -5,7 +5,6 @@
 // đều đọc từ đây — không sửa ở nơi khác khi bật/tắt.
 
 module.exports = [
-  // "files",
   "api",
   "chat",
   "editor",

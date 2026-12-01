@@ -1,15 +1,11 @@
 // broadcast.js
-// Gửi 1 sự kiện tới mọi cửa sổ renderer còn sống.
-
-const { BrowserWindow } = require("electron");
+// Phát "storage:changed" tới mọi window, dùng lại shared/ipc/broadcast.
+const { broadcast } = require("../../ipc/broadcast");
 
 const CHANGED_CHANNEL = "storage:changed";
 
 /** @param {{ payload: object }} args */
-function broadcastChanged({ payload }) {
-  BrowserWindow.getAllWindows().forEach((win) => {
-    if (!win.isDestroyed()) win.webContents.send(CHANGED_CHANNEL, payload);
-  });
-}
+const broadcastChanged = ({ payload }) =>
+  broadcast({ channel: CHANGED_CHANNEL, payload });
 
 module.exports = { CHANGED_CHANNEL, broadcastChanged };

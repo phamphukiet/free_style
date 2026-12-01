@@ -11,13 +11,23 @@ const keyOf = ({ target, source }) => `${target}|${source}`;
 
 function dispatch(effect) {
   try {
-    handlers.get(effect.target)?.(effect);
+    handlers.get(effect.target)?.handler(effect);
   } catch (error) {
     console.error(`[setting-effect] ${effect.target}:`, error);
   }
 }
 
+function revoke(effect) {
+  current.delete(keyOf(effect));
+  try {
+    handlers.get(effect.target)?.revoke?.(effect);
+  } catch (error) {
+    console.error(`[setting-effect] revoke ${effect.target}:`, error);
+  }
+}
+
 function accept(effect) {
+  if (effect.revoked) return revoke(effect);
   current.set(keyOf(effect), effect);
   dispatch(effect);
 }
@@ -35,8 +45,8 @@ function start() {
     .catch(() => {}); // module settings vắng → bỏ qua êm
 }
 
-export function registerEffectHandler({ target, handler }) {
-  handlers.set(target, handler);
+export function registerEffectHandler({ target, handler, revoke: onRevoke }) {
+  handlers.set(target, { handler, revoke: onRevoke });
   current.forEach((effect) => effect.target === target && dispatch(effect));
   start();
 }

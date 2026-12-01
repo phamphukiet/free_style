@@ -1,0 +1,12 @@
+/* slot/slot.css */
+:host { display: inline-flex; gap: 4px; }
+.slot-btn {
+  background: none;
+  border: none;
+  color: var(--text-primary, #cccccc);
+  cursor: pointer;
+  font-size: 13px;
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+.slot-btn:hover { background: var(--bg-hover, rgba(255, 255, 255, 0.1)); }
