@@ -16,12 +16,10 @@ function callSend(host, message, sessionId) {
     providerId: providerId || null,
     keyId: keyId || null,
     model: host.selectedModel || null,
-    mode: host.mode || null,
   });
 }
 
 function onSuccess(host, sessionId, reply) {
-  if (reply.notice) toast(reply.notice);
   if (host.sessionId !== sessionId) return; // đã đổi session, không nhét nhầm
   host.messages = [
     ...host.messages,

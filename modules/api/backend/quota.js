@@ -46,14 +46,4 @@ function toQuotaError(body) {
   return new QuotaError(describe(kind, model, retrySeconds(body)), kind);
 }
 
-// Giữa vòng lặp, tool đã chạy -> trả kết quả dở dang thay vì ném lỗi. Ngược lại trả null.
-function partialOnQuota(error, executed) {
-  if (error.code !== "QUOTA_EXCEEDED" || executed === 0) return null;
-  return {
-    content: `${error.message}\n\nĐã chạy ${executed} lần gọi tool trước khi dừng; các thay đổi đó vẫn có hiệu lực.`,
-    stopReason: "quota",
-    quotaKind: error.kind,
-  };
-}
-
-module.exports = { QuotaError, toQuotaError, partialOnQuota };
+module.exports = { QuotaError, toQuotaError };

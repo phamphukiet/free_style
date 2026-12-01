@@ -24,7 +24,7 @@ function extractText(data) {
   return parts.map((p) => p.text || "").join("") || "(không có phản hồi)";
 }
 
-async function chatCompletion(apiKey, message, model, systemPrompt = "") {
+async function chatCompletion({ apiKey, message, model, systemPrompt = "" }) {
   const body = { contents: [{ role: "user", parts: [{ text: message }] }] };
   if (systemPrompt)
     body.systemInstruction = { parts: [{ text: systemPrompt }] };
@@ -32,7 +32,7 @@ async function chatCompletion(apiKey, message, model, systemPrompt = "") {
   return extractText(data);
 }
 
-async function listModels(apiKey) {
+async function listModels({ apiKey }) {
   const res = await fetch(listModelsUrl(apiKey));
   if (!res.ok) return [];
   const data = await res.json();

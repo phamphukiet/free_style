@@ -10,7 +10,7 @@ export function sessionTemplate(host) {
         @change=${(e) => host.handleSelectSession(e.target.value)}
       >
         <option value="">-- Chọn session --</option>
-        ${host.visibleSessions.map(
+        ${host.sessions.map(
           (s) =>
             html`<option value=${s.id}>
               ${s.title || "Session " + s.id.slice(0, 6)}

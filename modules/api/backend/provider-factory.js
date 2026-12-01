@@ -23,9 +23,9 @@ function registerProvider(config) {
     }
   });
 
-  ipcMain.handle(CHANNEL.listModels(id), (event, apiKey) =>
-    client.listModels ? client.listModels(apiKey) : [],
-  );
+    ipcMain.handle(CHANNEL.listModels(id), (event, apiKey) =>
+      client.listModels ? client.listModels({ apiKey }) : [],
+    );
 
   ipcMain.handle(CHANNEL.fileLimit(id), () => maxFileMB);
 

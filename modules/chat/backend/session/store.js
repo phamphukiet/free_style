@@ -59,10 +59,4 @@ function appendMessage(id, message, tokenUsed = 0) {
   });
 }
 
-function setLastTool(id, toolId) {
-  return update(id, (s) => {
-    s.lastToolUsed = toolId;
-  });
-}
-
-module.exports = { list, get, save, remove, appendMessage, setLastTool };
+module.exports = { list, get, save, remove, appendMessage };

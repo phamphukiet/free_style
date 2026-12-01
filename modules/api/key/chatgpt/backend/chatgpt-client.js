@@ -2,7 +2,7 @@
 // Trách nhiệm duy nhất: gọi OpenAI Chat Completions API.
 // Dùng chung cho chatgpt và codex (khác nhau ở tên model).
 
-async function chatCompletion(apiKey, message, model, systemPrompt = "") {
+async function chatCompletion({ apiKey, message, model, systemPrompt = "" }) {
   const messages = systemPrompt
     ? [
         { role: "system", content: systemPrompt },
@@ -37,14 +37,16 @@ function isChatModel(id) {
   return id.startsWith("gpt-") || id.startsWith("o1") || id.startsWith("o3") || id.startsWith("o4") || id.startsWith("chatgpt-");
 }
 
-async function listModels(apiKey) {
+async function listModels({ apiKey }) {
   const response = await fetch("https://api.openai.com/v1/models", {
     headers: { Authorization: `Bearer ${apiKey}` },
   });
 
   if (!response.ok) {
     const err = await response.json().catch(() => ({}));
-    throw new Error(err?.error?.message || `Lỗi API OpenAI (${response.status})`);
+    throw new Error(
+      err?.error?.message || `Lỗi API OpenAI (${response.status})`,
+    );
   }
 
   const data = await response.json();

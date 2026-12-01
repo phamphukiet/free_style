@@ -25,8 +25,8 @@ function register() {
     aliases: ["chatgpt", "openai", "gpt"],
     maxFileMB: MAX_FILE_MB,
     client: {
-      chatCompletion: (apiKey, message, model, systemPrompt) =>
-        chatCompletion(apiKey, message, model || "gpt-4o-mini", systemPrompt),
+      chatCompletion: ({ model, ...request }) =>
+        chatCompletion({ ...request, model: model || "gpt-4o-mini" }),
       listModels,
     },
     keyPrompt: {

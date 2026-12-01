@@ -6,7 +6,6 @@ const {
   loadCredentialsSync,
   decrypt,
 } = require("../../../../src/main/ipc/credentials/storage");
-const sessionStore = require("../session/store");
 const { getService } = require("../../../../shared/core/capability-registry");
 
 // Hợp đồng chat cần từ service "agents": get({ id }) -> { providerId, keyId, model } | null.
@@ -31,9 +30,6 @@ function resolveKey(providerId, keyId) {
 
 function buildContext(payload) {
   const agent = agentConfig(payload.agentId);
-  const session = payload.sessionId
-    ? sessionStore.get(payload.sessionId)
-    : null;
   return {
     message: payload.message,
     agentId: payload.agentId || null,
@@ -41,9 +37,6 @@ function buildContext(payload) {
     providerId: agent?.providerId || payload.providerId,
     keyId: agent?.keyId || payload.keyId,
     model: agent?.model || payload.model,
-    lastTool: session?.lastToolUsed || null,
-    mode: payload.mode || null,
-    calledTools: [],
   };
 }
 

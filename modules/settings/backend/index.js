@@ -10,7 +10,6 @@ const {
   getCapability,
   listCapabilities,
 } = require("../../../shared/core/capability-registry.js");
-const { registerMention } = require("../../../shared/core/mention-registry.js");
 const activeModules = require("../../active-modules.js");
 const { createRegistry } = require("./core/registry");
 const { createEngine } = require("./core/engine");
@@ -21,11 +20,6 @@ const { createCommands } = require("./api/commands");
 const { registerSettingsIpc } = require("./api/ipc");
 const { bindBroadcast } = require("./api/broadcast");
 const { createSettingsService } = require("./api/service");
-const { createSettingsTool } = require("./ai/tool");
-const { createItems } = require("./ai/items");
-const { registerSettingEntity } = require("./setting/entity");
-const { withLog } = require("./ai/logged");
-let tool = null;
 
 function buildEngine() {
   const listSources = createSources({
@@ -53,7 +47,7 @@ function followSources({ engine }) {
 function register() {
   const engine = buildEngine();
   followSources({ engine });
-  require("./setting").register(); // transform của chính module settings
+  require("./setting").register();
   migrateLegacy({
     file: path.join(app.getPath("userData"), "settings-store.json"),
     set: engine.set,
@@ -67,35 +61,11 @@ function register() {
 
   registerSettingsIpc({ commands: createCommands({ engine, connectors }) });
   bindBroadcast({ engine });
-  tool = createSettingsTool({ engine});
-  registerSettingEntity({ getItems: createItems({ engine }).getItems });
-  registerCapability({ id: "settings", kind: "mode", tab: "settings" });
   registerCapability({
     id: "settings",
     kind: "service",
     api: createSettingsService({ engine }),
   });
-    registerCapability({
-      id: "settings",
-      kind: "tool",
-      spec: tool.spec,
-      execute: withLog({ execute: tool.execute }),
-    });
-  registerMention("settings", {
-    hint: "quản lý cài đặt (xem/đổi/đặt lại/thêm mẫu)",
-  });
-  // console.log(
-  //   "[settings] defs:",
-  //   engine.list().length,
-  //   "errors:",
-  //   engine.errors(),
-  // );
 }
 
-// Tương thích chỗ gọi cũ (chat dùng aiBridge.getToolSpec/execute(action, args)).
-const aiBridge = {
-  getToolSpec: () => tool.getToolSpec(),
-  execute: (action, args = {}) => tool.execute({ ...args, action }),
-};
-
-module.exports = { register, aiBridge };
+module.exports = { register };
