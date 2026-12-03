@@ -42,6 +42,7 @@ function createEvents({ store, effective }) {
 
   return {
     touch,
+    forget: ({ ids }) => ids.forEach((id) => known.delete(id)),
     onDidChange: ({ listener }) => {
       listeners.add(listener);
       return { dispose: () => listeners.delete(listener) };

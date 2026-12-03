@@ -27,4 +27,8 @@ registerEffectHandler({
     layers[source] = payload || {};
     render();
   },
+  revoke: ({ source }) => {
+    delete layers[source];
+    render();
+  },
 });

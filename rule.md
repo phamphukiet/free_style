@@ -5,6 +5,7 @@
 - Complexity Indicator giữ mức Low: cyclomatic complexity mỗi hàm ≤ 10, nesting depth ≤ 3; vượt phải tách hàm/refactor, không viết thêm tính năng đè lên
 - modules/hàm bị xóa hoặc thay đổi không ảnh hưởng đến code tổng thể
 - Ưu tiên dùng những gì sẵn có
+- Ngôn ngữ hiển thị, Log dùng tiếng Anh
 ## Tuân thủ mức 2
 - Sửa code: chỉ show đoạn thay đổi, không show lại cả file. Không trình bầy phong cách git
 - Nếu thành phần X được đề cập không có trong context, chỉ trả lời "chưa có X trong context"

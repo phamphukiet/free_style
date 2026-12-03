@@ -8,7 +8,7 @@ const { createPresets } = require("./presets");
 const { createEffects } = require("./effects");
 const { createEvents } = require("./events");
 const { inspect: resolve } = require("./resolver");
-
+const { createRevokes } = require("./revokes");
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const WRITE_SCOPES = ["global", "workspace"];
 
@@ -19,6 +19,7 @@ function createEngine({ registry, valuesStore, presetsStore, getTransform }) {
   const presets = createPresets({ store: presetsStore });
   const effects = createEffects({ getTransform });
   const events = createEvents({ store: valuesStore, effective });
+  const revokes = createRevokes({ registry });
 
   // Definition + mẫu của user (không cache để mẫu mới có hiệu lực ngay).
   function getDefinition({ id }) {
@@ -114,9 +115,9 @@ function createEngine({ registry, valuesStore, presetsStore, getTransform }) {
       .flatMap((d) => effectsFor({ id: d.id, snap }));
   }
 
-  // Source đổi: bỏ cache registry, rồi báo mọi id để events so giá trị hiệu lực cũ/mới.
   function reload() {
-    registry.invalidate();
+    const gone = revokes.sweep({ invalidate: registry.invalidate });
+    events.forget({ ids: gone });
     registry.all().forEach(({ id }) => events.touch({ id }));
   }
 
@@ -133,6 +134,7 @@ function createEngine({ registry, valuesStore, presetsStore, getTransform }) {
     allEffects,
     errors: registry.errors,
     onDidChange: events.onDidChange,
+    onDidRevoke: revokes.onDidRevoke,
   };
 }
 

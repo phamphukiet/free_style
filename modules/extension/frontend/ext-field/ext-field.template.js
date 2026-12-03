@@ -6,6 +6,16 @@ const pick = ({ field, raw }) =>
 
 function inputTemplate({ field, onCommit }) {
   switch (field.type) {
+    case "asset":
+      return html`<span class="field-desc"
+          >${field.value || "(chưa chọn)"}</span
+        >
+        <button class="field-input" @click=${() => onPick()}>Chọn ảnh</button>
+        ${field.value
+          ? html`<button class="field-input" @click=${() => onCommit("")}>
+              Bỏ
+            </button>`
+          : ""}`;
     case "boolean":
       return html`<input
         type="checkbox"
@@ -41,7 +51,7 @@ function inputTemplate({ field, onCommit }) {
   }
 }
 
-export function fieldTemplate({ field, onCommit }) {
+export function fieldTemplate({ field, onCommit, onPick }) {
   return html`
     <div class="field-row">
       <div class="field-info">

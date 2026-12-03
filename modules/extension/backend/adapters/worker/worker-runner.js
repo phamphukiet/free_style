@@ -57,12 +57,12 @@ function createWorkerRunner({
   async function inspect({ language, code }) {
     const worker = spawn({ language, data: { mode: "inspect", code } });
     try {
-      const { name, settings } = await waitFor({
+      const { name, settings, pack } = await waitFor({
         worker,
         type: MSG.MANIFEST,
         timeout: READY_TIMEOUT_MS,
       });
-      return { name, settings };
+      return { name, settings, pack };
     } finally {
       await worker.terminate();
     }

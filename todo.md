@@ -1,1 +1,5 @@
-- setting/test/1.list.js khi prompt "chuyển theme sang đen" agent trả về tất cả thuộc tính kèm mảng
+settings
+- manifest/targets.js xóa vì giới hạn
+- setting/index.js tại sao lại const TRANSFORMS
+extension
+- full code compose.js

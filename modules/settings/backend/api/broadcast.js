@@ -13,7 +13,7 @@ function send({ channel, payload }) {
 }
 
 function bindBroadcast({ engine }) {
-  return engine.onDidChange({
+  const offChange = engine.onDidChange({
     listener: ({ ids }) => {
       log.say({ task: "Broadcast", message: ids.join(", ") });
       ids.forEach((id) => {
@@ -25,6 +25,16 @@ function bindBroadcast({ engine }) {
         send({ channel: "settings:effects", payload: effects });
     },
   });
+  const offRevoke = engine.onDidRevoke({
+    listener: ({ effects }) =>
+      send({ channel: "settings:effects", payload: effects }),
+  });
+  return {
+    dispose: () => {
+      offChange.dispose();
+      offRevoke.dispose();
+    },
+  };
 }
 
 module.exports = { bindBroadcast };

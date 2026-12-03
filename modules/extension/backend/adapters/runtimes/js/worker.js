@@ -45,6 +45,7 @@ function main() {
       type: MSG.MANIFEST,
       name,
       settings: plain(exported.settings),
+      pack: plain(exported.pack),
     });
   }
   runExtension({ exported, sandbox });

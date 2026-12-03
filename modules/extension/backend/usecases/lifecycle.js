@@ -2,12 +2,13 @@
 // Vòng đời chạy 1 ext: đọc thông tin từ code, bật (publish setting + chạy), tắt, chạy lại.
 // Dùng chung cho usecase bật/tắt, lưu code, crash, đổi setting.
 
-const { expandSettings } = require("../domain/expand-settings");
+const { createBuildManifest } = require("./build-manifest");
 const { clearError } = require("../domain/extension");
 
-/** @param {{ repo, codeStore, runner, settings, catalog }} deps */
-function createLifecycle({ repo, codeStore, runner, settings, catalog }) {
-  const started = new Map(); // id -> JSON giá trị setting lúc chạy
+/** @param {{ repo, codeStore, runner, settings, catalog, checkPack }} deps */
+function createLifecycle({ repo, codeStore, runner, settings, catalog, checkPack }) {
+  const started = new Map();
+  const buildManifest = createBuildManifest({ settings, checkPack });
 
   const valuesOf = ({ id, manifest }) =>
     settings.read({ extId: id, definitions: manifest.settings });
@@ -17,11 +18,7 @@ function createLifecycle({ repo, codeStore, runner, settings, catalog }) {
     const code = await codeStore.read({ id, language });
     try {
       const info = await runner.inspect({ language, code });
-      const manifest = expandSettings({
-        extId: id,
-        name: info.name,
-        settings: info.settings,
-      });
+      const manifest = buildManifest({ id, info });
       catalog.set({
         id,
         info: { name: info.name || id, manifest, error: null, code },
@@ -51,6 +48,7 @@ function createLifecycle({ repo, codeStore, runner, settings, catalog }) {
       throw error;
     }
     started.set(id, JSON.stringify(values));
+    settings.publish({ id, manifest });
     if (record.lastError) repo.save({ id, record: clearError({ record }) });
   }
 
@@ -71,6 +69,7 @@ function createLifecycle({ repo, codeStore, runner, settings, catalog }) {
 
   async function deactivate({ id }) {
     started.delete(id);
+    settings.retract({ id });
     await runner.stop({ id });
   }
 

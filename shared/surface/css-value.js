@@ -67,4 +67,4 @@ const render = ({ value, resolveAsset }) =>
     (_match, id) => `url("${assetUrl({ resolveAsset, id })}")`,
   );
 
-module.exports = { declError, render };
+module.exports = { declError, render, assetUrl };

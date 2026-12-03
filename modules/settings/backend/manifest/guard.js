@@ -2,7 +2,7 @@
 // Chặn manifest lỗi: manifest sai → KHÔNG kích hoạt, trả lỗi cho UI/toast.
 
 const { OWNER_PATTERN, EXPR_PATTERN } = require("./spec");
-const { isAllowedTarget } = require("./targets");
+const { isAllowedTarget, requiredVia } = require("./targets");
 const { validateDefinition, validateOption } = require("../core/validate");
 
 const isText = (v) => typeof v === "string" && v.trim() !== "";
@@ -19,6 +19,10 @@ function findBadExpression(node) {
 function effectError({ effect, trusted }) {
   if (!trusted && !isAllowedTarget({ target: effect.target })) {
     return `target "${effect.target}" không nằm trong whitelist`;
+  }
+  const via = trusted ? null : requiredVia({ target: effect.target });
+  if (via && effect.via !== via) {
+    return `target "${effect.target}" bắt buộc via "${via}"`;
   }
   const bad = findBadExpression(effect.payload);
   return bad ? `biểu thức "${bad}" không hợp lệ` : null;

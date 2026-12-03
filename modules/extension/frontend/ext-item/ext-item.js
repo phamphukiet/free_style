@@ -57,6 +57,18 @@ class ExtItemElement extends LitElement {
     return attempt(() => removeExtension({ id: this.item.id }));
   }
 
+  handlePick(field) {
+    return attempt(async () => {
+      const asset = await window.api.assets.pick(); // null = user huỷ
+      if (asset)
+        await setExtValue({
+          id: this.item.id,
+          key: field.key,
+          value: asset.id,
+        });
+    });
+  }
+  
   render() {
     return extItemTemplate(this);
   }

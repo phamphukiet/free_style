@@ -6,6 +6,7 @@ const {
   SCOPES,
   AI_ACCESS,
   ID_PATTERN,
+  ASSET_ID_PATTERN,
   MAX_DATA_BYTES,
 } = require("../manifest/spec");
 
@@ -25,6 +26,10 @@ const VALUE_CHECKS = {
     (def.options || []).some((o) => o.value === value)
       ? null
       : "không nằm trong options",
+  asset: ({ value }) =>
+    typeof value === "string" && (value === "" || ASSET_ID_PATTERN.test(value))
+      ? null
+      : "phải là id asset hoặc chuỗi rỗng",
 };
 
 function validateValue({ def, value }) {

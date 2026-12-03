@@ -68,6 +68,14 @@ class StEditorGroupElement extends LitElement {
     );
   }
 
+  handlePickAsset(item) {
+    return this.run(async () => {
+      const asset = await window.api.assets.pick(); // null = user huỷ
+      if (asset)
+        await window.api.settings.set({ id: item.id, value: asset.id });
+    });
+  }
+
   handleBack() {
     this.activeGroup = "";
     this.presetTarget = null;

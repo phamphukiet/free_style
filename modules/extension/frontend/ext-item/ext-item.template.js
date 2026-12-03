@@ -11,6 +11,7 @@ export function extItemTemplate(host) {
             fieldTemplate({
               field,
               onCommit: (value) => host.handleChange(field, value),
+              onPick: () => host.handlePick(field),
             }),
           )}
         </div>`

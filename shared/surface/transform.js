@@ -1,9 +1,14 @@
 // transform.js
-// Hàm biến đổi "surface.sheet" (capability setting-transform): rule dữ liệu → { sheets }.
-// Validate lại mỗi lần dựng effect: asset bị xóa hay surface đổi thì effect tự biến mất
-// (effects.js ghi log lỗi và bỏ effect), không áp sai.
+// Transform (capability "setting-transform") cho 3 target của surface. Validate lại MỖI LẦN dựng effect:
+// asset bị xóa hay surface đổi thì transform ném lỗi → effects.js phát effect revoked (xem settings).
+//   surface.sheet : { rules } → { sheets }       target css.sheet
+//   surface.vars  : { "--x": giá trị } → { "--x": chuỗi CSS an toàn }   target css.vars
+//   surface.slot  : { slots } → { slots }        target ext.slot
 
 const { ruleError, buildSheets } = require("./css-rules");
+const { assetUrl } = require("./css-value");
+const { checkPack } = require("./guard");
+const { isObject, own } = require("../common/types");
 
 /** @param {{ getCatalog: () => object, resolveAsset: Function }} deps */
 function createSheetTransform({ getCatalog, resolveAsset }) {
@@ -18,4 +23,65 @@ function createSheetTransform({ getCatalog, resolveAsset }) {
   };
 }
 
-module.exports = { createSheetTransform };
+const allVars = (catalog) =>
+  Object.assign({}, ...Object.values(catalog).map((surface) => surface.vars));
+
+function numberText({ name, spec, value }) {
+  const ok =
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    value >= (spec.min ?? -Infinity) &&
+    value <= (spec.max ?? Infinity);
+  if (!ok) throw new Error(`${name}: số ngoài khoảng cho phép`);
+  return String(value);
+}
+
+function assetText({ name, value, resolveAsset }) {
+  const source = assetUrl({ resolveAsset, id: value });
+  if (!source)
+    throw new Error(`${name}: asset "${value}" không có hoặc không an toàn`);
+  return `url("${source}")`;
+}
+
+const VAR_TEXT = { asset: assetText, number: numberText };
+
+function varText({ name, spec, value, resolveAsset }) {
+  const make = own({ object: VAR_TEXT, key: spec.type });
+  if (!make) throw new Error(`${name}: kiểu "${spec.type}" chưa hỗ trợ`);
+  return make({ name, spec, value, resolveAsset });
+}
+
+function createVarsTransform({ getCatalog, resolveAsset }) {
+  return function surfaceVars(raw) {
+    const vars = allVars(getCatalog());
+    return Object.fromEntries(
+      Object.entries(isObject(raw) ? raw : {})
+        .filter(([, value]) => value !== "") // "" = chưa chọn → không đặt biến
+        .map(([name, value]) => {
+          const spec = own({ object: vars, key: name });
+          if (!spec)
+            throw new Error(`biến "${name}" chưa khai báo trong surface`);
+          return [name, varText({ name, spec, value, resolveAsset })];
+        }),
+    );
+  };
+}
+
+function createSlotTransform({ getCatalog, resolveAsset }) {
+  return function surfaceSlot(raw) {
+    const slots = raw?.slots ?? [];
+    const verdict = checkPack({
+      pack: { slots },
+      catalog: getCatalog(),
+      resolveAsset,
+    });
+    if (!verdict.ok) throw new Error(verdict.error);
+    return { slots };
+  };
+}
+
+module.exports = {
+  createSheetTransform,
+  createVarsTransform,
+  createSlotTransform,
+};

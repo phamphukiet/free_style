@@ -10,11 +10,12 @@
 //   via là tên hàm biến đổi đã đăng ký (capability "setting-transform").
 
 module.exports = {
-  TYPES: ["boolean", "number", "string", "select"],
+  TYPES: ["boolean", "number", "string", "select", "asset"],
   SCOPES: ["global", "any"],
   AI_ACCESS: ["write", "read", "none"],
   ID_PATTERN: /^[a-z][a-z0-9-]*(\.[A-Za-z][A-Za-z0-9-]*)+$/,
   OWNER_PATTERN: /^[a-z][a-z0-9-]*$/,
   EXPR_PATTERN: /^\$(value|option)(\.[A-Za-z0-9_-]+)*$/,
   MAX_DATA_BYTES: 8 * 1024,
+  ASSET_ID_PATTERN: /^[A-Za-z0-9_-]{1,64}$/,
 };

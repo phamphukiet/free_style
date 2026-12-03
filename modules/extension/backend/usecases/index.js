@@ -33,6 +33,7 @@ function createUsecases({
     runner,
     settings,
     catalog,
+    checkPack,
   });
   const handleCrash = createHandleCrash({
     repo,

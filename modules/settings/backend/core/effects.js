@@ -52,9 +52,11 @@ function buildOne({ def, effect, ctx, getTransform }) {
   const payload = effect.via
     ? applyVia({ via: effect.via, raw, getTransform })
     : raw;
+  const base = { target: effect.target, source: def.id };
+  // undefined = transform lỗi / option không có data → thu hồi bản đã áp trước đó
   return payload === undefined
-    ? null
-    : { target: effect.target, source: def.id, payload };
+    ? { ...base, revoked: true }
+    : { ...base, payload };
 }
 
 function createEffects({ getTransform }) {

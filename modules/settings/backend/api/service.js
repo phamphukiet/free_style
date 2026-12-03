@@ -1,6 +1,7 @@
 // service.js
 // Hợp đồng công khai CHỈ ĐỌC cho module main khác (capability service "settings").
 // Dùng: getService({ id: "settings", needs: ["get"], fallback }).
+const { shorthands } = require("../manifest/targets");
 
 function createSettingsService({ engine }) {
   return {
@@ -11,6 +12,7 @@ function createSettingsService({ engine }) {
         return fallback;
       }
     },
+    shorthands: () => shorthands(),
     inspect: ({ id }) => engine.inspect({ id }),
     onDidChange: ({ listener }) => engine.onDidChange({ listener }),
   };
