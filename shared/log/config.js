@@ -3,8 +3,9 @@
 // Không đặt VIBE_LOG thì không lọc theo topic (chỉ còn lớp đóng băng module).
 
 const PROFILES = new Map([
-  ["settingsPrompt", ["command", "settings"]],
-  ["extensionPrompt", ["command", "extension"]],
+  // ["settingsPrompt", ["command", "settings"]],
+  // ["extensionPrompt", ["command", "extension"]],
+  ["chatTrace", ["chat"]],
 ]);
 const parse = (raw) =>
   PROFILES.get(raw) ??

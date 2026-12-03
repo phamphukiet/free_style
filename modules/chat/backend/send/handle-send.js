@@ -5,8 +5,10 @@ const {
 } = require("../../../../shared/core/capability-registry");
 const { buildContext, resolveKey } = require("./context");
 const { runChat } = require("./run");
-
-const fail = (code, message) => ({ ok: false, error: { code, message } });
+const { createLog } = require("../../../../shared/log");
+const log = createLog({ filename: __filename });
+const { chatFailure } = require("../../../../shared/obj/chat");
+const fail = (code, message) => chatFailure({ code, message });
 
 function saveTurn(ctx, reply) {
   if (!ctx.sessionId) return;
@@ -21,7 +23,15 @@ function saveTurn(ctx, reply) {
 
 async function handleSend(payload) {
   const ctx = buildContext(payload);
+  log.say({
+    task: "Context",
+    message: `provider=${ctx.providerId} key=${ctx.keyId} model=${ctx.model} agent=${ctx.agentId}`,
+  });
   const provider = getCapability({ kind: "provider", id: ctx.providerId });
+  log.say({
+    task: "Provider",
+    message: `${ctx.providerId} registered=${Boolean(provider)}`,
+  });
   if (!provider) {
     return fail(
       "NO_PROVIDER",
@@ -30,12 +40,21 @@ async function handleSend(payload) {
   }
   try {
     const apiKey = resolveKey(ctx.providerId, ctx.keyId);
+    log.say({ task: "Key", message: `resolved=${Boolean(apiKey)}` });
     if (!apiKey)
       return fail("NO_KEY", `Chưa có API key hợp lệ cho "${ctx.providerId}".`);
     const reply = await runChat({ ctx, provider, apiKey });
     saveTurn(ctx, reply);
+    log.say({
+      task: "Reply",
+      message: `chars=${reply.content.length} tokens=${reply.tokenUsed}`,
+    });
     return { ok: true, ...reply };
   } catch (error) {
+    log.say({
+      task: "Fail",
+      message: `${error.code || "SEND_FAILED"}: ${error.message}`,
+    });
     return fail(error.code || "SEND_FAILED", error.message);
   }
 }

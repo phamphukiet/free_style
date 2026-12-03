@@ -1,43 +1,75 @@
-/* input.css */
-.chat-input-row {
-  display: flex;
-  gap: 6px;
-  padding: 8px;
-  border-top: 1px solid var(--chat-panel-border, var(--border, #303030));
+/* input.css — composer pinned to the bottom of the panel */
+.chat-composer {
   flex-shrink: 0;
+  padding: 8px;
+}
+
+.chat-composer-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 8px 6px 10px;
+  background: var(--chat-panel-input-bg, var(--bg-elevated, #3c3c3c));
+  border: 1px solid var(--chat-panel-border, var(--border, #454545));
+  border-radius: 10px;
+}
+.chat-composer-box:focus-within {
+  border-color: var(--chat-panel-accent, var(--accent, #0e639c));
 }
 
 .chat-input {
-  flex: 1;
+  width: 100%;
+  min-height: 36px;
+  max-height: 160px;
+  padding: 0;
   resize: none;
-  background: var(--chat-panel-input-bg, var(--bg-elevated, #3c3c3c));
-  border: 1px solid var(--chat-panel-border, var(--border, #454545));
+  background: none;
+  border: 0;
+  outline: none;
   color: var(--chat-panel-text, var(--text-primary, #cccccc));
   font-family: inherit;
   font-size: 12px;
-  padding: 6px;
-  border-radius: 3px;
-  outline: none;
-  max-height: 80px;
+  line-height: 1.5;
+  field-sizing: content; /* auto-grow; older Chromium falls back to 2 rows */
+}
+.chat-input::placeholder {
+  color: var(--chat-panel-muted, var(--text-muted, #858585));
+}
+
+.chat-composer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.chat-composer-hint {
+  font-size: 10px;
+  color: var(--chat-panel-muted, var(--text-muted, #858585));
 }
 
 .chat-send-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
   background: var(--chat-panel-accent, var(--accent, #0e639c));
-  border: none;
   color: #ffffff;
-  padding: 0 14px;
-  border-radius: 3px;
   cursor: pointer;
-  font-size: 12px;
-  min-width: 36px;
 }
-
-.chat-send-btn:hover {
+.chat-send-btn svg {
+  width: 14px;
+  height: 14px;
+}
+.chat-send-btn:hover:not(:disabled) {
   background: var(--chat-panel-hover, var(--accent, #1177bb));
 }
-
 .chat-send-btn:disabled {
-  background: var(--chat-panel-input-bg, var(--bg-elevated, #3c3c3c));
+  background: var(--chat-panel-border, #454545);
   color: var(--chat-panel-muted, var(--text-muted, #858585));
   cursor: default;
 }

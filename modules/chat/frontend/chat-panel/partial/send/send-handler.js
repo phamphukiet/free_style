@@ -1,6 +1,9 @@
 // send-handler.js
 import { handleNewSession } from "../session/session-handler.js";
+import { createLog } from "@shared/log/log_renderer.js";
+import { startTimer, stopTimer } from "./elapsed-timer.js";
 
+const log = createLog({ module: "chat", file: "send-handler.js" });
 function toast(message) {
   window.dispatchEvent(
     new CustomEvent("workbench:toast", { detail: { message } }),
@@ -37,6 +40,10 @@ function onFail(host, sessionId, content, message) {
 
 export async function handleSend(host) {
   const content = host.inputValue.trim();
+  log.say({
+    task: "Click",
+    message: `chars=${content.length} sending=${host.sending} session=${host.sessionId || "none"}`,
+  });
   if (!content || host.sending) return;
   if (!host.sessionId) await handleNewSession(host);
 
@@ -44,11 +51,16 @@ export async function handleSend(host) {
   host.messages = [...host.messages, { role: "user", content }];
   host.inputValue = "";
   host.sending = true;
+  startTimer(host);
   await host.updateComplete;
   host._scrollToBottom();
 
   try {
     const reply = await callSend(host, content, sessionId);
+    log.say({
+      task: "Reply",
+      message: `ok=${Boolean(reply?.ok)} code=${reply?.error?.code ?? "none"}`,
+    });
     if (reply?.ok) onSuccess(host, sessionId, reply);
     else
       onFail(
@@ -58,8 +70,10 @@ export async function handleSend(host) {
         reply?.error?.message || "Gửi thất bại.",
       );
   } catch (error) {
+    log.fail({ message: error.message });
     onFail(host, sessionId, content, error.message);
   } finally {
+    stopTimer(host);
     host.sending = false;
     await host.updateComplete;
     host._scrollToBottom();

@@ -11,6 +11,7 @@ import * as keyLoader from "./partial/keys/key-loader.js";
 import * as sessionHandler from "./partial/session/session-handler.js";
 import * as selectionHandler from "./partial/session/selection-handler.js";
 import { handleSend } from "./partial/send/send-handler.js";
+import { stopTimer } from "./partial/send/elapsed-timer.js";
 
 class ChatPanelElement extends LitElement {
   static styles = [
@@ -35,6 +36,7 @@ class ChatPanelElement extends LitElement {
     tokenLimit: { state: true },
     inputValue: { state: true },
     sending: { state: true },
+    elapsedSec: { state: true },
   };
 
   constructor() {
@@ -54,7 +56,8 @@ class ChatPanelElement extends LitElement {
     this.sending = false;
     this.mode = "";
     this.modeMap = {};
-    this.tabId = "explorer"; // mặc định của activitybar
+    this.tabId = "explorer";
+    this.elapsedSec = 0;
   }
 
   connectedCallback() {
@@ -79,6 +82,7 @@ class ChatPanelElement extends LitElement {
       this._onCredChanged,
     );
     window.removeEventListener("agents:changed", this._onAgentsChanged);
+    stopTimer(this);
     super.disconnectedCallback();
   }
 

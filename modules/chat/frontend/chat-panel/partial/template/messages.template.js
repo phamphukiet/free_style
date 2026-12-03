@@ -11,6 +11,7 @@ import markdownCss from "../styles/markdown.css?inline";
 import codeBlockCss from "../styles/code-block.css?inline";
 import { renderMarkdown } from "./markdown.template.js";
 import { copyButtonTemplate } from "./copy-button.template.js";
+import { typingTemplate } from "./typing.template.js";
 
 const STYLES = [messageCss, markdownCss, codeBlockCss].join("\n");
 
@@ -19,20 +20,6 @@ const EMPTY = html`
     <span class="chat-empty-icon">${unsafeSVG(chatIcon)}</span>
     <span class="chat-empty-title">Bắt đầu trò chuyện</span>
     <span class="chat-empty-hint">Đặt câu hỏi hoặc giao việc cho agent.</span>
-  </div>
-`;
-
-const TYPING = html`
-  <div
-    class="chat-message assistant chat-typing"
-    role="status"
-    aria-live="polite"
-  >
-    <span class="chat-dots" aria-hidden="true">
-      <span class="chat-dot"></span><span class="chat-dot"></span
-      ><span class="chat-dot"></span>
-    </span>
-    <span class="chat-typing-label">Đang xử lý</span>
   </div>
 `;
 
@@ -59,7 +46,7 @@ export function messagesTemplate(host) {
       ${host.messages.length === 0
         ? EMPTY
         : host.messages.map((m) => messageTemplate(m))}
-      ${host.sending ? TYPING : ""}
+      ${host.sending ? typingTemplate(host) : ""}
     </div>
   `;
 }

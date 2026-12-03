@@ -1,15 +1,51 @@
 // chat.js
+// Single source of truth for chat object shapes. To change a signature, add the
+// field here with a default; existing callers keep working and consumers read
+// only the fields they need.
 
-/** @typedef {{ apiKey: string, message: string, model?: string, systemPrompt?: string }} ChatRequest */
+/** @typedef {{ role: "user"|"assistant"|"system", content: string }} ChatTurn */
+/** @typedef {{ apiKey: string, message: string, model?: string, systemPrompt?: string,
+ *   history?: ChatTurn[], tools?: object[], options?: object }} ChatRequest */
+/** @typedef {{ content: string, tokenUsed?: number, stopReason?: string }} ChatReply */
 /** @typedef {{ apiKey: string }} ModelsRequest */
 
-const chatRequest = ({ apiKey, message, model = "", systemPrompt = "" }) => ({
+// Roles stay provider-neutral here; each client maps them (Gemini uses "model", not "assistant").
+const chatRequest = ({
   apiKey,
   message,
-  model,
-  systemPrompt,
-});
+  model = "",
+  systemPrompt = "",
+  history = [],
+  tools = [],
+  options = {},
+}) => ({ apiKey, message, model, systemPrompt, history, tools, options });
 
 const modelsRequest = ({ apiKey }) => ({ apiKey });
 
-module.exports = { chatRequest, modelsRequest };
+const chatReply = ({ content, tokenUsed = 0, stopReason = "" }) => ({
+  content,
+  tokenUsed,
+  stopReason,
+});
+
+const chatFailure = ({ code = "SEND_FAILED", message }) => ({
+  ok: false,
+  error: { code, message },
+});
+
+// Safe for logs: never includes apiKey or message text.
+const describeRequest = (request) => ({
+  model: request.model || "default",
+  chars: request.message.length,
+  history: request.history.length,
+  tools: request.tools.length,
+  hasSystemPrompt: request.systemPrompt !== "",
+});
+
+module.exports = {
+  chatRequest,
+  modelsRequest,
+  chatReply,
+  chatFailure,
+  describeRequest,
+};
