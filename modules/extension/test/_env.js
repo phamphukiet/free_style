@@ -35,25 +35,21 @@ const { resolveGlobalDir } = require("../../../shared/storage/location/home");
 const MODULES_DIR = path.join(__dirname, "..", "..");
 const log = (error) => console.error("  (log)", error.message);
 
-// Settings giả: chỉ có 2 hàm ext dùng (get, onDidChange) + choose().
-function createFakeSettings() {
-  const values = {};
-  const listeners = new Set();
+function createFakeSettings({ store }) {
+  const pending = new Set();
   return {
     api: {
-      get: ({ id, fallback }) =>
-        Object.hasOwn(values, id) ? values[id] : fallback,
-      onDidChange: ({ listener }) => {
-        listeners.add(listener);
-        return { dispose: () => listeners.delete(listener) };
-      },
+      get: ({ fallback }) => fallback,
+      shorthands: () => ({ sets: null, packs: [] }),
     },
-    // Xong khi ext đã chạy lại với giá trị mới.
+    track: (promise) => {
+      pending.add(promise);
+      promise.finally(() => pending.delete(promise));
+    },
+    // "User chọn trong Settings": ghi vào store, chờ ext chạy lại xong.
     choose: async ({ id, value }) => {
-      values[id] = value;
-      await Promise.all(
-        [...listeners].map((listener) => listener({ ids: [id] })),
-      );
+      store.set({ key: id, value, scope: "global" });
+      await Promise.all([...pending]);
     },
   };
 }
@@ -71,7 +67,7 @@ function createWorld({ real = false } = {}) {
      namespace: "settings",
      scopes: ["global"],
    });
-  const fake = createFakeSettings();
+  const fake = createFakeSettings({ store: settingsStore });
   const settingSource = createSettingSource();
   const commandsSent = [];
   let changes = 0;
@@ -95,6 +91,7 @@ function createWorld({ real = false } = {}) {
       publish: settingSource.publish,
       retract: settingSource.retract,
     },
+    checkPack: () => ({ ok: true }),
     commandBus,
     broadcast: () => {
       changes++;
@@ -105,7 +102,8 @@ function createWorld({ real = false } = {}) {
     listener: (crash) => usecases.handleCrash(crash).catch(log),
   });
   values.onChange({
-    listener: (event) => usecases.onSettingChanged(event).catch(log),
+    listener: (event) =>
+      fake.track(usecases.onSettingChanged(event).catch(log)),
   });
 
   return {

@@ -3,7 +3,6 @@
 
 const path = require("path");
 const { registry } = require("../../../shared/storage");
-const { getService } = require("../../../shared/core/capability-registry.js");
 const { broadcast } = require("../../../shared/ipc/broadcast.js");
 const activeModules = require("../../active-modules.js");
 const { createUsecases } = require("./usecases");
@@ -15,6 +14,12 @@ const { createWorkerRunner } = require("./adapters/worker/worker-runner");
 const { createSettingValues } = require("./adapters/settings/setting-values");
 const { createBroadcastChanged } = require("./interface/broadcast");
 const { getBus } = require("../../../shared/command");
+const {
+  getService,
+  registerCapability,
+} = require("../../../shared/core/capability-registry.js");
+const { checkSurfacePack } = require("../../../shared/surface");
+const { createSettingSource } = require("./adapters/settings/setting-source");
 
 // owner của settings module (appearance, syntax) không trùng tên module nên khai báo thêm
 const RESERVED_OWNERS = ["appearance", "syntax"];
@@ -22,9 +27,15 @@ const RESERVED_OWNERS = ["appearance", "syntax"];
 function buildAdapters() {
   const rootDir = path.join(registry.getGlobalDir(), "extensions");
   const commandBus = getBus();
+  const settingSource = createSettingSource();
+  registerCapability({
+    kind: "setting-source",
+    id: "extension",
+    source: settingSource.source,
+  });
   const values = createSettingValues({
     getService,
-    store: registry.open({ namespace: "extension-values", scopes: ["global"] }),
+    openStore: () => registry.open({ namespace: "settings" }),
   });
   const entries = listRuntimes().map(({ entry }) => entry);
 
@@ -42,17 +53,22 @@ function buildAdapters() {
       commandBus,
       readOwn: values.readOwn,
     }),
-    settings: values,
+    settings: {
+      ...values,
+      publish: settingSource.publish,
+      retract: settingSource.retract,
+    },
   };
 }
 
 function compose() {
   const adapters = buildAdapters();
-  const usecases = createUsecases({
-    ...adapters,
-    broadcast: createBroadcastChanged({ broadcast }),
-    reserved: new Set([...activeModules, ...RESERVED_OWNERS]),
-  });
+    const usecases = createUsecases({
+      ...adapters,
+      checkPack: checkSurfacePack,
+      broadcast: createBroadcastChanged({ broadcast }),
+      reserved: new Set([...activeModules, ...RESERVED_OWNERS]),
+    });
   return { adapters, usecases };
 }
 

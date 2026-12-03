@@ -15,6 +15,7 @@ const { createHandleCrash } = require("./handle-crash");
 const { createSyncExtensions } = require("./sync-extensions");
 const { createCatalog } = require("../domain/catalog");
 const { createSetValue } = require("./set-value");
+const { checkPack } = require("../domain/pack");
 
 /** @param {{ repo, codeStore, runner, settings, commandBus, broadcast: Function, reserved: Set<string> }} ports */
 function createUsecases({
@@ -23,6 +24,7 @@ function createUsecases({
   runner,
   settings,
   commandBus,
+  checkPack,
   broadcast,
   reserved,
 }) {

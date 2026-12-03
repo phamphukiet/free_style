@@ -20,15 +20,6 @@ const { createCommands } = require("./api/commands");
 const { registerSettingsIpc } = require("./api/ipc");
 const { bindBroadcast } = require("./api/broadcast");
 const { createSettingsService } = require("./api/service");
-const { transforms: surfaceTransforms } = require("../../../../shared/surface");
-
-const TRANSFORMS = {
-  "theme.vars": themeVars,
-  "theme.monacoBase": themeMonacoBase,
-  "syntax.monaco": syntaxMonaco,
-  "syntax.terminal": syntaxTerminal,
-  ...surfaceTransforms,
-};
 
 function buildEngine() {
   const listSources = createSources({
