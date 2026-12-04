@@ -10,6 +10,7 @@ const { chatReply } = require("./chat");
 /** @typedef {{ kind: "args", args: object } | { kind: "ask", question: string }} Fill */
 /** @typedef {{ status: "ok"|"empty"|"unavailable", candidates: object[] }} Resolved */
 /** @typedef {{ kind: "chat"|"done"|"ask", content?: string, question?: string, options?: AskOption[] }} Outcome */
+/** @typedef {{ entity?: string, query?: string, limit?: number, known?: Candidate[] }} SearchRequest */
 
 const askOption = ({ id, label, value = null }) => ({ id, label, value });
 
@@ -29,8 +30,14 @@ const fillArgs = ({ args }) => ({ kind: "args", args });
 const fillAsk = routeAsk;
 
 // Resolver (0 call)
-const resolved = ({ status, candidates = [] }) => ({ status, candidates });
-
+/** @typedef {{ id: string, label: string, type?: string, entity: string,
+ *   options?: { value: any, label: string }[], valueKey?: string }} Candidate */
+/** @typedef {{ status: "ok"|"empty"|"unavailable", candidates: Candidate[], missing: string }} Resolved */
+const resolved = ({ status, candidates = [], missing = "" }) => ({
+  status,
+  candidates,
+  missing,
+});
 // Turn outcome
 const outcomeChat = ({ content }) => ({ kind: "chat", content });
 const outcomeDone = ({ content }) => ({ kind: "done", content });
@@ -59,6 +66,30 @@ const describeFill = ({ kind, args = {} }) =>
 const describeOutcome = ({ kind, content, question }) =>
   `${kind} chars=${String(content ?? question).length}`;
 
+
+// The search contract: chat sends it, the module that owns the entity reads it.
+const searchRequest = ({ entity = "", query = "", limit = 5, known = [] } = {}) => ({
+  entity,
+  query,
+  limit,
+  known,
+});
+
+// What a module answers: one row per match. `entity` is added by chat, not by the module.
+const candidate = ({ id, label, type = "", options = null, valueKey = "value" }) => ({
+  id,
+  label,
+  type,
+  options,
+  valueKey,
+});
+
+// Safe for logs: keywords only, never the user message or values.
+const describeSearch = ({ entity, query, limit }) =>
+  `${entity || "any"} "${query}" limit=${limit}`;
+const describeCandidates = (list) =>
+  `${list.length} [${list.map((c) => c.id).join(",")}]`;
+
 module.exports = {
   askOption,
   routeChat,
@@ -75,4 +106,8 @@ module.exports = {
   describeRoute,
   describeFill,
   describeOutcome,
+  searchRequest,
+  candidate,
+  describeSearch,
+  describeCandidates,
 };

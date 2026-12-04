@@ -1,7 +1,7 @@
 // turn.js
 // One chat turn: command layer first (CHAT answers come back from the same call).
 
-const { handleCommand } = require("../command");
+const { handleCommand } = require("../tool/module-control");
 const { toReply } = require("../../../../shared/obj/command");
 const { createLlm } = require("./llm");
 

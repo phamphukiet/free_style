@@ -1,8 +1,7 @@
 // present.js
 // Every user-facing string and button of the command layer (English).
 
-const { askOption } = require("../../../../shared/obj/command");
-
+const { askOption } = require("./deps");
 const NO_ID = "no";
 const YES = askOption({ id: "yes", label: "Yes" });
 const NO = askOption({ id: NO_ID, label: "No" });
@@ -37,4 +36,5 @@ module.exports = {
   offerCreate: () =>
     "No existing feature does that. Create an extension for it?",
   cancelled: () => "Cancelled.",
+  noMatch: ({ entity }) => `No ${entity} matches that. Which one do you mean?`,
 };

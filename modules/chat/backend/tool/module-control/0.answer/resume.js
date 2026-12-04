@@ -2,10 +2,11 @@
 // The user clicked a button: continue the stored step. 0 LLM calls, except
 // "No" on the extension offer, which falls back to a plain chat answer.
 
-const { getBus } = require("../../../../shared/command");
-const { outcomeChat } = require("../../../../shared/obj/command");
-const { execute, runIt, plainChat, createExtension } = require("./steps");
-const text = require("./present");
+const { getBus, outcomeChat } = require("../deps");
+const { execute } = require("../5.act/execute");
+const { runIt } = require("../5.act/run");
+const { plainChat, createExtension } = require("../5.act/create");
+const text = require("../present");
 
 const isNo = (ctx) => ctx.answer === text.NO_ID;
 const cancelled = () => outcomeChat({ content: text.cancelled() });
