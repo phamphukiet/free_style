@@ -6,6 +6,7 @@ const PROFILES = new Map([
   // ["settingsPrompt", ["command", "settings"]],
   // ["extensionPrompt", ["command", "extension"]],
   ["chatTrace", ["chat"]],
+  ["commandTrace", ["command"]],
 ]);
 const parse = (raw) =>
   PROFILES.get(raw) ??

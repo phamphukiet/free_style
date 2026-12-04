@@ -37,6 +37,9 @@ function buildContext(payload) {
     providerId: agent?.providerId || payload.providerId,
     keyId: agent?.keyId || payload.keyId,
     model: agent?.model || payload.model,
+    model: agent?.model || payload.model,
+    module: payload.module || "", // module of the active activitybar tab
+    answer: payload.answer || null, // option id the user clicked
   };
 }
 

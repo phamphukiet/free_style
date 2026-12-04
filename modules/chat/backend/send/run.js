@@ -6,6 +6,7 @@ const {
   chatReply,
   describeRequest,
 } = require("../../../../shared/obj/chat");
+const { limiterFor } = require("./limiter");
 
 const log = createLog({ filename: __filename });
 const REQUEST_TIMEOUT_MS = 90_000;
@@ -20,15 +21,22 @@ async function runChat({ ctx, provider, apiKey }) {
     apiKey,
     message: ctx.message,
     model: ctx.model,
+    systemPrompt,
   });
   log.say({
     task: "Request",
     message: JSON.stringify(describeRequest(request)),
   });
-  const raw = await withTimeout({
-    promise: provider.client.chatCompletion(request),
-    ms: REQUEST_TIMEOUT_MS,
-    label: `${ctx.providerId} request`,
+  const limiter = limiterFor({
+    key: `${ctx.providerId}:${ctx.keyId || "default"}`,
+  });
+  const raw = await limiter.run({
+    task: () =>
+      withTimeout({
+        promise: provider.client.chatCompletion(request),
+        ms: REQUEST_TIMEOUT_MS,
+        label: `${ctx.providerId} request`,
+      }),
   });
   log.say({ task: "Response", message: `ms=${Date.now() - startedAt}` });
   return chatReply({

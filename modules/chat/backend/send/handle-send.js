@@ -4,11 +4,11 @@ const {
   getCapability,
 } = require("../../../../shared/core/capability-registry");
 const { buildContext, resolveKey } = require("./context");
-const { runChat } = require("./run");
 const { createLog } = require("../../../../shared/log");
 const log = createLog({ filename: __filename });
 const { chatFailure } = require("../../../../shared/obj/chat");
 const fail = (code, message) => chatFailure({ code, message });
+const { runTurn } = require("./turn");
 
 function saveTurn(ctx, reply) {
   if (!ctx.sessionId) return;
@@ -43,7 +43,7 @@ async function handleSend(payload) {
     log.say({ task: "Key", message: `resolved=${Boolean(apiKey)}` });
     if (!apiKey)
       return fail("NO_KEY", `Chưa có API key hợp lệ cho "${ctx.providerId}".`);
-    const reply = await runChat({ ctx, provider, apiKey });
+    const reply = await runTurn({ ctx, provider, apiKey });
     saveTurn(ctx, reply);
     log.say({
       task: "Reply",

@@ -6,7 +6,8 @@
 /** @typedef {{ role: "user"|"assistant"|"system", content: string }} ChatTurn */
 /** @typedef {{ apiKey: string, message: string, model?: string, systemPrompt?: string,
  *   history?: ChatTurn[], tools?: object[], options?: object }} ChatRequest */
-/** @typedef {{ content: string, tokenUsed?: number, stopReason?: string }} ChatReply */
+/** @typedef {{ content: string, tokenUsed?: number, stopReason?: string,
+ *   ask?: { options: { id: string, label: string }[] } | null }} ChatReply */
 /** @typedef {{ apiKey: string }} ModelsRequest */
 
 // Roles stay provider-neutral here; each client maps them (Gemini uses "model", not "assistant").
@@ -22,10 +23,16 @@ const chatRequest = ({
 
 const modelsRequest = ({ apiKey }) => ({ apiKey });
 
-const chatReply = ({ content, tokenUsed = 0, stopReason = "" }) => ({
+const chatReply = ({
+  content,
+  tokenUsed = 0,
+  stopReason = "",
+  ask = null,
+}) => ({
   content,
   tokenUsed,
   stopReason,
+  ask,
 });
 
 const chatFailure = ({ code = "SEND_FAILED", message }) => ({
