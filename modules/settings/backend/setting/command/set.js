@@ -1,3 +1,18 @@
 // set.js
-// The bus only scans this folder; the logic lives in tool/module-control/5.act.
-module.exports = require("../../tool/module-control/5.act/command");
+// The bus scans this folder. Logic lives in tool/module-control/apply.js.
+
+const { defineCommands } = require("../../../../../shared/command/define");
+
+module.exports = defineCommands({
+  module: "settings",
+  commands: {
+    set: {
+      label: "Change the value of one setting",
+      aliases: ["change setting", "đổi cài đặt"],
+      args: { setting: { type: "string", entity: "setting" }, value: "string" },
+      guide: [
+        "value: booleans as true or false; numbers as plain digits in the unit of the candidate label.",
+      ],
+    },
+  },
+});

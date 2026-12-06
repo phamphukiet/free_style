@@ -63,15 +63,11 @@ function register() {
   registerSettingsIpc({ commands: createCommands({ engine, connectors }) });
   bindBroadcast({ engine });
   const control = createModuleControl({ engine });
+  exposeSettings({ engine });
   registerCapability({
     id: "settings",
     kind: "service",
-    api: createSettingsService({ engine, search: control.search }),
-  });
-  registerCapability({
-    id: "settings-control",
-    kind: "service",
-    api: { set: control.set },
+    api: createSettingsService({ engine }),
   });
 }
 

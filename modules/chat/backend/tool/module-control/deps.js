@@ -4,12 +4,14 @@
 
 const { getBus } = require("../../../../../shared/command");
 const args = require("../../../../../shared/command/args");
-const { getService } = require("../../../../../shared/core/capability-registry");
+const {
+  getService,
+} = require("../../../../../shared/core/capability-registry");
 const { createLog: createBaseLog } = require("../../../../../shared/log");
 const obj = require("../../../../../shared/obj/command");
 
-// All logs of this tool share one topic: VIBE_LOG=commandTrace shows only them.
 const createLog = ({ filename }) =>
   createBaseLog({ filename, topic: "command" });
+const lookup = require("../../../../../shared/tool/module-control/lookup");
 
-module.exports = { getBus, getService, createLog, ...args, ...obj };
+module.exports = { getBus, getService, createLog, ...args, ...obj, ...lookup };

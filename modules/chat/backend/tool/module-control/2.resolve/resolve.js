@@ -4,22 +4,27 @@
 // "<module>".search({ entity, query, limit, known }).
 // `known` = candidates of entities resolved earlier (models depend on the chosen key).
 
-const { getService, createLog, resolved, searchRequest } = require("../deps");
+const {
+  findEntitySearch,
+  createLog,
+  resolved,
+  searchRequest,
+} = require("../deps");
 const { entitiesOf } = require("../4.guard/lookup");
 
 const log = createLog({ filename: __filename });
 const LIMIT = 5;
 const miss = (status) => ({ status, list: [] });
 
-// null = the search itself failed.
-async function callSearch({ service, entity, target, known }) {
+async function callSearch({ search, entity, target, known }) {
   try {
-    const found = await service.search({
+    const request = searchRequest({
       entity,
       query: target,
       limit: LIMIT,
       known,
     });
+    const found = await search(request);
     return Array.isArray(found) ? found.slice(0, LIMIT) : [];
   } catch (error) {
     log.say({ task: "Fail", message: `search ${entity}: ${error.message}` });
@@ -28,9 +33,9 @@ async function callSearch({ service, entity, target, known }) {
 }
 
 async function searchEntity({ def, entity, target, known }) {
-  const service = getService({ id: def.module, needs: ["search"] });
-  if (!service) return miss("unavailable");
-  const found = await callSearch({ service, entity, target, known });
+  const search = findEntitySearch({ module: def.module, entity });
+  if (!search) return miss("unavailable");
+  const found = await callSearch({ search, entity, target, known });
   if (found === null) return miss("unavailable");
   const list = found.map((c) => ({ ...c, entity }));
   log.say({

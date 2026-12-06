@@ -1,7 +1,7 @@
 // candidate.js
 // Setting definition -> Candidate the chat puts in the fill prompt.
 
-const { candidate } = require("../deps");
+const { candidate } = require("../../../../../shared/obj/command");
 
 function typeText(def) {
   const bounded = def.min !== undefined || def.max !== undefined;
