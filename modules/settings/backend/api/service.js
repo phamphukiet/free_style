@@ -3,7 +3,9 @@
 // Dùng: getService({ id: "settings", needs: ["get"], fallback }).
 const { shorthands } = require("../manifest/targets");
 
-function createSettingsService({ engine }) {
+const NO_SEARCH = () => [];
+
+function createSettingsService({ engine, search = NO_SEARCH }) {
   return {
     get({ id, fallback } = {}) {
       try {
@@ -15,6 +17,7 @@ function createSettingsService({ engine }) {
     shorthands: () => shorthands(),
     inspect: ({ id }) => engine.inspect({ id }),
     onDidChange: ({ listener }) => engine.onDidChange({ listener }),
+    search: (request) => search(request),
   };
 }
 

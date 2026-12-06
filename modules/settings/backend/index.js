@@ -20,6 +20,7 @@ const { createCommands } = require("./api/commands");
 const { registerSettingsIpc } = require("./api/ipc");
 const { bindBroadcast } = require("./api/broadcast");
 const { createSettingsService } = require("./api/service");
+const { createModuleControl } = require("./tool/module-control");
 
 function buildEngine() {
   const listSources = createSources({
@@ -61,10 +62,16 @@ function register() {
 
   registerSettingsIpc({ commands: createCommands({ engine, connectors }) });
   bindBroadcast({ engine });
+  const control = createModuleControl({ engine });
   registerCapability({
     id: "settings",
     kind: "service",
-    api: createSettingsService({ engine }),
+    api: createSettingsService({ engine, search: control.search }),
+  });
+  registerCapability({
+    id: "settings-control",
+    kind: "service",
+    api: { set: control.set },
   });
 }
 
