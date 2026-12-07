@@ -59,6 +59,7 @@ function systemOf({ def, candidates }) {
     "Reply with ONE JSON array: one value per variable, same order, same count.",
     "Variables (name: type):",
     ...variables,
+    ...candidateBlocks({ candidates }),
     `Format: [${keys.map((key) => `<${key}>`).join(", ")}]`,
     "Use null for an optional variable you do not know.",
     "If a required value is missing from the message, reply ASK:<one short question> instead.",

@@ -15,7 +15,7 @@ const toContent = (raw) =>
   typeof raw === "string" ? raw : (raw?.content ?? JSON.stringify(raw));
 
 /** @param {{ ctx: object, provider: object, apiKey: string }} args */
-async function runChat({ ctx, provider, apiKey }) {
+async function runChat({ ctx, provider, apiKey, systemPrompt = "" }) {
   const startedAt = Date.now();
   const request = chatRequest({
     apiKey,

@@ -7,7 +7,7 @@ module.exports = defineCommands({
   module: "settings",
   commands: {
     set: {
-      label: "Change the value of one setting",
+      label: "Change any app setting (theme, font size, colors...)",
       aliases: ["change setting", "đổi cài đặt"],
       args: { setting: { type: "string", entity: "setting" }, value: "string" },
       guide: [

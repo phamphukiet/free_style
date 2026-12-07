@@ -25,16 +25,17 @@ const log = createLog({ filename: __filename });
 const text = require("./present");
 const partial = (found) =>
   found.status === "empty" && found.candidates.length > 0;
-if (partial(found)) {
-  return askUser({ ctx, question: text.noMatch({ entity: found.missing }) });
-}
-if (found.status !== "ok") return offerCreate({ ctx, llm, commands: all });
 
 // Steps 2 -> 5 for the command the router picked.
 async function runRoute({ ctx, llm, all, commands, route }) {
   const { module, feature, target } = route;
   const def = findCommand({ commands, module, feature });
-  const found = await resolveTarget({ def, target }); // step 2
+  const found = await resolveTarget({ def, target });
+  if (partial(found))
+    return askUser({
+      ctx,
+      question: text.noMatch({ entity: found.missing }),
+    });
   if (found.status !== "ok") return offerCreate({ ctx, llm, commands: all });
   const { candidates } = found;
   const filled = await fill({ def, message: ctx.message, candidates, llm }); // step 3

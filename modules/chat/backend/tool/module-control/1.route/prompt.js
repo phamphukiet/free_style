@@ -7,7 +7,7 @@ const RULES = [
   "CHAT:<answer> - ordinary conversation (markdown allowed).",
   "ASK:<question> - you need more information to choose a command (one short line).",
   "NONE - the user wants an action that no listed command can do (one word).",
-  '["module","feature","target"] - a listed command fits (one JSON line, English only).',
+  '["module","feature","target"] - a listed command fits (one JSON line, English only). target = 1-3 keywords naming WHAT to change (e.g. "theme", "font size"), never the new value.',
   "Never invent commands.",
 ].join("\n");
 

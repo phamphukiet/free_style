@@ -16,7 +16,6 @@ function register() {
       const module = require(backend);
       if (typeof module.register === "function") {
         module.register();
-        console.log(`[api/backend] Provider "${name}" register() OK`);
       }
     } catch (e) {
       console.error(`[api/backend] Provider "${name}" register() LỖI:`, e);

@@ -9,7 +9,10 @@ const log = createLog({ filename: __filename });
 
 /** @param {{ def: object, message: string, candidates: object[], llm: object }} args */
 async function fill({ def, message, candidates, llm }) {
-  const raw = await llm.ask({ system: systemOf({ def, candidates }), message });
+  const system = systemOf({ def, candidates });
+  const raw = await llm.ask({ system, message });
+  log.say({ task: "Prompt", message: system });
+  log.say({ task: "Raw", message: String(raw) });
   const result = parseFill({ def, text: String(raw ?? "").trim() });
   log.say({
     task: "Fill",
