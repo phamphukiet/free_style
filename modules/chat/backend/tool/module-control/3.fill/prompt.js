@@ -54,6 +54,16 @@ function systemOf({ def, candidates }) {
   const variables = keys.map((key, index) =>
     variableLine({ key, spec: specs[key], index, candidates }),
   );
+  // return [
+  //   `Fill the variables of command ${def.module}.${def.name}.`,
+  //   "Reply with ONE JSON array: one value per variable, same order, same count.",
+  //   "Variables (name: type):",
+  //   ...variables,
+  //   ...candidateBlocks({ candidates }),
+  //   `Format: [${keys.map((key) => `<${key}>`).join(", ")}]`,
+  //   "Use null for an optional variable you do not know.",
+  //   "If a required value is missing from the message, reply ASK:<one short question> instead.",
+  // ].join("\n");
   return [
     `Fill the variables of command ${def.module}.${def.name}.`,
     "Reply with ONE JSON array: one value per variable, same order, same count.",
@@ -61,8 +71,11 @@ function systemOf({ def, candidates }) {
     ...variables,
     ...candidateBlocks({ candidates }),
     `Format: [${keys.map((key) => `<${key}>`).join(", ")}]`,
+    ...generatedLines({ specs }),
+    ...(def.guide ?? []),
+    "Infer every value you can from the message; never ask for something you can choose yourself.",
     "Use null for an optional variable you do not know.",
-    "If a required value is missing from the message, reply ASK:<one short question> instead.",
+    "Reply ASK:<one short question> only if a required value truly cannot be inferred.",
   ].join("\n");
 }
 

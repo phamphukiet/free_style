@@ -7,7 +7,7 @@ const { creatorOf } = require("../4.guard/lookup");
 const { check } = require("../4.guard/check");
 const { fill } = require("../3.fill/fill");
 const { runIt, failure } = require("./run");
-const { stash, askUser } = require("./ask");
+const { stash } = require("./ask");
 const text = require("../present");
 
 async function plainChat({ ctx, llm }) {
@@ -30,9 +30,9 @@ async function createExtension({ ctx, llm, commands, message }) {
   const own = { ...ctx, message };
   const def = creatorOf(commands);
   if (!def) return plainChat({ ctx: own, llm });
-  const filled = await fill({ def, message, candidates: [], llm });
-  if (filled.kind === "ask")
-    return askUser({ ctx: own, question: filled.question });
+    const filled = await fill({ def, message, candidates: [], llm });
+    if (filled.kind === "ask")
+      return failure({ def, message: filled.question });
   const bad = check({ def, args: filled.args, candidates: [] });
   if (bad) return failure({ def, message: bad });
   return runIt({ def, args: filled.args, format: text.created });

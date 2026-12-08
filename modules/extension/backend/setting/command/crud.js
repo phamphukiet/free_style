@@ -37,6 +37,9 @@ module.exports = defineCommands({
       aliases: ["new extension"],
       creator: true,
       args: { name: "string", code },
+      guide: [
+        "name: a short title YOU choose from the request (e.g. Auto save). Never ask the user for it.",
+      ],
     },
     update: {
       label: "Rewrite the code of an existing extension",

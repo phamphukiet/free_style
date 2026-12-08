@@ -26,7 +26,7 @@ function createHandlers({ usecases }) {
     return { id };
   }
   return {
-    create,
+    create, 
     update: ({ id, code }) => usecases.save({ id, code }),
     remove: ({ id }) => usecases.remove({ id }),
     enable: ({ id, enabled }) => usecases.setEnabled({ id, enabled }),
