@@ -121,6 +121,10 @@ class ChatPanelElement extends LitElement {
     handleSend(this);
   }
 
+  handleSend(answer) {
+    handleSend(this, answer);
+  }
+
   _scrollToBottom() {
     const el = this.shadowRoot?.querySelector(".chat-messages");
     if (el) el.scrollTop = el.scrollHeight;

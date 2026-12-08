@@ -1,0 +1,22 @@
+/* ask.css: answer buttons under an assistant question */
+.chat-ask {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.chat-ask-btn {
+  padding: 3px 10px;
+  border: 1px solid var(--md-border);
+  border-radius: 4px;
+  background: none;
+  color: var(--md-text);
+  font: inherit;
+  cursor: pointer;
+}
+.chat-ask-btn:hover {
+  background: var(--md-accent);
+  border-color: transparent;
+  color: #ffffff;
+}

@@ -12,6 +12,8 @@ import codeBlockCss from "../styles/code-block.css?inline";
 import { renderMarkdown } from "./markdown.template.js";
 import { copyButtonTemplate } from "./copy-button.template.js";
 import { typingTemplate } from "./typing.template.js";
+import askCss from "../styles/ask.css?inline";
+import { askTemplate } from "./ask.template.js";
 
 const STYLES = [messageCss, markdownCss, codeBlockCss].join("\n");
 
@@ -23,13 +25,14 @@ const EMPTY = html`
   </div>
 `;
 
-function messageTemplate(m) {
+function messageTemplate({ m, host, isLast }) {
   if (m.role === "user") {
     return html`<div class="chat-message user">${m.content}</div>`;
   }
   return html`
     <div class="chat-message assistant">
       <div class="chat-md">${renderMarkdown(m)}</div>
+      ${askTemplate({ message: m, host, isLast })}
       <div class="chat-msg-actions">
         ${copyButtonTemplate(String(m.content ?? ""), "Sao chép phản hồi")}
       </div>
@@ -45,7 +48,7 @@ export function messagesTemplate(host) {
     <div class="chat-messages" role="log" aria-live="polite">
       ${host.messages.length === 0
         ? EMPTY
-        : host.messages.map((m) => messageTemplate(m))}
+        : host.messages.map((m, i) => messageTemplate({ m, host, isLast: i === host.messages.length - 1 }))}
       ${host.sending ? typingTemplate(host) : ""}
     </div>
   `;

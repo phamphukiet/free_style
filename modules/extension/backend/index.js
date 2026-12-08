@@ -8,6 +8,7 @@ const { registerExtensionIpc } = require("./interface/ipc");
 const presenter = require("./interface/presenter");
 const { createLog } = require("../../../shared/log");
 const log = createLog({ filename: __filename });
+const { exposeExtension } = require("./tool/module-control");
 
 // Chạy sau khi mọi module register() xong, lúc đó service "settings" mới sẵn sàng.
 async function boot({ adapters, usecases }) {
@@ -36,6 +37,7 @@ async function boot({ adapters, usecases }) {
 function register() {
   const { adapters, usecases } = compose();
   registerExtensionIpc({ usecases, presenter });
+  exposeExtension({ usecases }); 
   app.on("before-quit", () => adapters.runner.stopAll());
   setImmediate(() =>
     log.say({ task: "Boot", run: () => boot({ adapters, usecases }) }),
