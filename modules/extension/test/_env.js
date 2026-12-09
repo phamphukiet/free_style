@@ -141,7 +141,7 @@ function createWorld({ real = false } = {}) {
     engine,
     contrib,
     bus: commandBus,
-    settled: fake.idle,
+    settled: fake.api.idle,
     flush: () => Promise.all([extStore.flush(), settingsStore.flush()]),
     async cleanup({ keep }) {
       await runner.stopAll();

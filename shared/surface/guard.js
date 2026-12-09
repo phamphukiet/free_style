@@ -81,4 +81,4 @@ function checkPack({ pack, catalog, resolveAsset }) {
   return error ? { ok: false, error } : { ok: true };
 }
 
-module.exports = { checkPack };
+module.exports = { checkPack, VAR_NAME };

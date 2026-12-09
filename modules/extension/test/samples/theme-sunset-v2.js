@@ -1,4 +1,4 @@
-theme-sunset-v2.js// Sunset theme: one hex string per CSS variable. No color type, just text.
+theme-sunset-v2.js
 const COLORS = {
   "bg-primary": "#2b1d0e",
   "bg-secondary": "#33230f",

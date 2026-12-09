@@ -7,7 +7,7 @@
 
 const { ruleError, buildSheets } = require("./css-rules");
 const { assetUrl, valueError, render } = require("./css-value");
-const { checkPack } = require("./guard");
+const { checkPack, VAR_NAME } = require("./guard");
 const { isObject, own } = require("../common/types");
 
 /** @param {{ getCatalog: () => object, resolveAsset: Function }} deps */

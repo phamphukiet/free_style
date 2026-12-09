@@ -1,115 +1,85 @@
 // 1.create.test.js
-// Kịch bản: user tạo ext "Tự động lưu", dán code mẫu, bật lên, chọn thời gian trong dropdown.
-// File này KHÔNG chấm đạt/không đạt: nó in ra những gì thật sự diễn ra để bạn tự quan sát.
-// Chạy (ở thư mục gốc project):  node modules/extension/test/1.create.test.js
+// Creates a real "Auto Save" extension in the global store (~/.vibe, or VIBE_HOME).
+// CLOSE THE APP first, run this, then reopen the app: Settings > Extension.
+// Run: node modules/extension/test/1.create.test.js
 
-// ===== THỬ CÁC CASE KHÁC: chỉ cần sửa các hằng số này =====
-const EXT_NAME = "Auto Save"; // thử: "Tự động lưu" · "123" · "editor" (trùng tên module)
-const SECONDS = 2; // lựa chọn trong dropdown: 2, 5 hoặc 30 (thử 7 = không có trong dropdown)
-const THEN_SECONDS = 5; // user đổi dropdown lần nữa khi ext đang chạy; null = không đổi
-const SAVES = 2; // quan sát bao nhiêu lần lưu ở mỗi mức
-const KEEP_TEMP = false; // true: giữ thư mục tạm để mở xem file thật
-// =========================================================
+// ===== Change only these constants =====
+const EXT_NAME = "Auto Save"; // id becomes "auto-save"
+const ENABLE = false; // true: also switch it on (it is saved as enabled)
+// =======================================
 
 const fs = require("fs");
+const path = require("path");
 const { createWorld } = require("./_env");
-const { step, say, code, json, draw, watchSent } = require("./_show");
-const { checkManifest } = require("../../settings/backend/manifest/guard");
+const { slug } = require("../backend/domain/ext-id");
+const { step, say, code, json } = require("./_show");
 
-const find = (manifest, key) =>
-  manifest.settings.find((def) => def.id.endsWith(`.${key}`));
+const exists = ({ world, id }) =>
+  world.usecases.list().some((row) => row.id === id);
 
-async function stepCreate({ usecases }) {
-  step("1. User bấm “+” và nhập tên");
-  const created = await usecases.create({ name: EXT_NAME });
-  say(`tên nhập: "${EXT_NAME}"  →  id: "${created.id}"`);
-  say(`file code: ${created.file}`);
-  say("nội dung file lúc mới tạo:");
-  code(fs.readFileSync(created.file, "utf-8"));
-  say("trạng thái lưu trong extensions.json:");
-  json(usecases.list().find((row) => row.id === created.id).record);
-  return created;
+const sampleOf = ({ world }) =>
+  world.usecases.languages().find((lang) => lang.id === "js").sample;
+
+const readJson = (file) => {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf-8"));
+  } catch {
+    return {};
+  }
+};
+
+// Reuse the extension when it already exists, so reruns never make "auto-save-2".
+async function ensureExtension({ world }) {
+  const wanted = slug(EXT_NAME);
+  if (exists({ world, id: wanted })) {
+    say(`"${wanted}" already exists, only its code is reset`);
+    return wanted;
+  }
+  const { id } = await world.usecases.create({ name: EXT_NAME });
+  say(`created "${id}"`);
+  return id;
 }
 
-async function stepPaste({ world, created }) {
-  step("2. User copy code mẫu, dán vào file rồi lưu");
-  code(created.sample);
-  await world.usecases.save({ id: created.id, code: created.sample });
-  say("app đọc lại code và hiểu được:");
-  json(world.view(created.id));
+async function showDisk({ world, id }) {
+  await world.flush();
+  const file = world.view(id).file;
+  say(`global dir     : ${world.home}`);
   say(
-    `mục setting đang hiện trong Settings: ${world.source.list().length} (ext còn tắt)`,
+    `code file      : ${file} (${fs.existsSync(file) ? "exists" : "MISSING"})`,
   );
-}
-
-async function stepEnable({ world, id }) {
-  step("3. User gạt công tắc bật ext");
-  await world.usecases.setEnabled({ id, enabled: true });
-  say(`trạng thái ext: ${world.view(id).status}`);
-  const { manifest } = world.source.list()[0];
-  say("Settings hiện ra như sau:");
-  manifest.settings.forEach((def) => say(`  ${draw(def, def.default)}`));
-  say("khai báo thật Settings nhận cho ô dropdown:");
-  json(find(manifest, "seconds"));
-  const verdict = checkManifest({ manifest, trusted: false });
-  say(
-    verdict.ok
-      ? "Settings kiểm tra: chấp nhận"
-      : `Settings kiểm tra: TỪ CHỐI → ${verdict.error}`,
-  );
-  return manifest;
-}
-
-async function stepTurnOn({ world, manifest }) {
-  step("4. User bật công tắc “Bật tự động lưu”");
-  const def = find(manifest, "enabled");
-  say(draw(def, true));
-  await world.settings.choose({ id: def.id, value: true });
-  say(
-    "ext chạy lại với enabled = true; dropdown chưa chọn nên đang dùng giá trị mặc định",
-  );
-}
-
-async function stepChoose({ world, id, manifest, seconds, n }) {
-  step(`${n}. User chọn ${seconds} giây trong dropdown`);
-  const def = find(manifest, "seconds");
-  const known = def.options.some((option) => option.value === seconds);
-  say(
-    draw(def, seconds) +
-      (known ? "" : "   ⚠ giá trị này không có trong dropdown"),
-  );
-  await world.settings.choose({ id: def.id, value: seconds });
-  say(`ext chạy lại với giá trị mới, trạng thái: ${world.view(id).status}`);
-  const timeout = seconds * 1000 * SAVES + 3000;
-  await watchSent({ sent: world.commandsSent, count: SAVES, timeout });
-}
-
-function stepEnd({ commandsSent }) {
-  step("Kết thúc");
-  const { at, ...payload } = commandsSent.at(-1) ?? {};
-  say(
-    `tổng số lệnh ext đã phát: ${commandsSent.length}. Renderer nhận được mỗi lần:`,
-  );
-  json(payload);
+  say("extensions.json:");
+  json(readJson(path.join(world.home, "extensions.json"))[id] ?? "(no record)");
 }
 
 async function main() {
-  const world = createWorld();
+  const world = createWorld({ real: true });
   try {
-    const created = await stepCreate(world);
-    await stepPaste({ world, created });
-    const { id } = created;
-    const ctx = { world, id, manifest: await stepEnable({ world, id }) };
-    await stepTurnOn(ctx);
-    const picks = [SECONDS, THEN_SECONDS].filter(Boolean);
-    for (const [i, seconds] of picks.entries())
-      await stepChoose({ ...ctx, seconds, n: 5 + i });
-    stepEnd(world);
+    step("1. Create (or reuse) the extension");
+    const id = await ensureExtension({ world });
+
+    step("2. Write the sample code");
+    const sample = sampleOf({ world });
+    code(sample);
+    await world.usecases.save({ id, code: sample });
+
+    if (ENABLE) {
+      step("3. Switch it on");
+      await world.usecases.setEnabled({ id, enabled: true });
+    }
+
+    const view = world.view(id);
+    step("Result in the store");
+    say(
+      `name: ${view.name} | status: ${view.status} | error: ${view.error ?? "none"}`,
+    );
+    await showDisk({ world, id });
+
+    step("Now reopen the app: Settings > Extension should list this extension");
   } catch (error) {
-    console.error("\n💥 Test dừng vì lỗi bất ngờ:", error.stack);
+    console.error("\n💥 Unexpected error:", error.stack);
     process.exitCode = 1;
   } finally {
-    await world.cleanup({ keep: KEEP_TEMP });
+    await world.cleanup({ keep: false }); // real dir: only closes storage, deletes nothing
   }
 }
 
