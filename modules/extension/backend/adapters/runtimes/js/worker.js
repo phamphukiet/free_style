@@ -6,14 +6,10 @@ const { parentPort, workerData } = require("worker_threads");
 const vm = require("vm");
 const { MSG } = require("../../worker/messages");
 const { createSandbox, LOAD_TIMEOUT_MS } = require("../../worker/sandbox-api");
-
+const { serveCalls } = require("../../worker/serve");
+const { plain, commandMeta, eventNames } = require("../../worker/exports");
 const { mode, code, settings } = workerData;
 const post = (message) => parentPort.postMessage(message);
-
-function plain(value) {
-  const text = JSON.stringify(value);
-  return text === undefined ? undefined : JSON.parse(text);
-}
 
 function fail(error) {
   post({ type: MSG.ERROR, message: error?.message || String(error) });
@@ -33,6 +29,7 @@ function runExtension({ exported, sandbox }) {
     );
   }
   setInterval(() => {}, 2 ** 30); // giữ worker sống: ext bật = đang chạy, dù không có timer
+  serveCalls({ port: parentPort, exported, sandbox });
   post({ type: MSG.READY });
 }
 
@@ -46,6 +43,8 @@ function main() {
       name,
       settings: plain(exported.settings),
       pack: plain(exported.pack),
+      commands: commandMeta(exported),
+      events: eventNames(exported),
     });
   }
   runExtension({ exported, sandbox });

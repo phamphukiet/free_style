@@ -20,6 +20,7 @@ const {
 } = require("../../../shared/core/capability-registry.js");
 const { checkSurfacePack } = require("../../../shared/surface");
 const { createSettingSource } = require("./adapters/settings/setting-source");
+const { createContrib } = require("./adapters/contrib/contrib");
 
 // owner của settings module (appearance, syntax) không trùng tên module nên khai báo thêm
 const RESERVED_OWNERS = ["appearance", "syntax"];
@@ -38,9 +39,17 @@ function buildAdapters() {
     openStore: () => registry.open({ namespace: "settings" }),
   });
   const entries = listRuntimes().map(({ entry }) => entry);
-
+  const runner = createWorkerRunner({
+    getRuntime,
+    commandBus,
+    readOwn: values.readOwn,
+  });
+  const contrib = createContrib({ commandBus, runner });
+  registerCapability({ kind: "event-sink", id: "extension", fn: contrib.emit });
   return {
     commandBus,
+    contrib,
+    runner,
     repo: createExtensionRepo({
       store: registry.open({ namespace: "extensions", scopes: ["global"] }),
     }),
@@ -63,12 +72,12 @@ function buildAdapters() {
 
 function compose() {
   const adapters = buildAdapters();
-    const usecases = createUsecases({
-      ...adapters,
-      checkPack: checkSurfacePack,
-      broadcast: createBroadcastChanged({ broadcast }),
-      reserved: new Set([...activeModules, ...RESERVED_OWNERS]),
-    });
+  const usecases = createUsecases({
+    ...adapters,
+    checkPack: checkSurfacePack,
+    broadcast: createBroadcastChanged({ broadcast }),
+    reserved: new Set([...activeModules, ...RESERVED_OWNERS]),
+  });
   return { adapters, usecases };
 }
 

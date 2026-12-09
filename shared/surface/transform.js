@@ -6,7 +6,7 @@
 //   surface.slot  : { slots } → { slots }        target ext.slot
 
 const { ruleError, buildSheets } = require("./css-rules");
-const { assetUrl } = require("./css-value");
+const { assetUrl, valueError, render } = require("./css-value");
 const { checkPack } = require("./guard");
 const { isObject, own } = require("../common/types");
 
@@ -51,17 +51,24 @@ function varText({ name, spec, value, resolveAsset }) {
   return make({ name, spec, value, resolveAsset });
 }
 
+function plainText({ name, value, resolveAsset }) {
+  const error = valueError({ value, declared: [], resolveAsset });
+  if (error) throw new Error(`${name}: ${error}`);
+  return render({ value, resolveAsset });
+}
+
 function createVarsTransform({ getCatalog, resolveAsset }) {
   return function surfaceVars(raw) {
     const vars = allVars(getCatalog());
     return Object.fromEntries(
       Object.entries(isObject(raw) ? raw : {})
-        .filter(([, value]) => value !== "") // "" = chưa chọn → không đặt biến
+        .filter(([, value]) => value !== "")
         .map(([name, value]) => {
           const spec = own({ object: vars, key: name });
-          if (!spec)
-            throw new Error(`biến "${name}" chưa khai báo trong surface`);
-          return [name, varText({ name, spec, value, resolveAsset })];
+          if (spec) return [name, varText({ name, spec, value, resolveAsset })];
+          if (!VAR_NAME.test(name))
+            throw new Error(`biến "${name}" không hợp lệ`);
+          return [name, plainText({ name, value, resolveAsset })];
         }),
     );
   };

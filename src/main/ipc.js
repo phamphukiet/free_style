@@ -5,6 +5,8 @@ const { registerFsIpc } = require("./ipc/fs.js");
 const { registerSystemIpc } = require("./ipc/open_link.js");
 const { registerCredentialsIpc } = require("./ipc/credentials/index.js");
 const { registerStorageIpc } = require("../../shared/storage/ipc/index.js");
+const { registerContribIpc } = require("../../shared/contrib/ipc.js");
+const { registerAssetsIpc } = require("../../shared/assets/ipc.js");
 
 function registerWindowIpcWrapper() {
   registerWindowIpc();
@@ -13,6 +15,8 @@ function registerWindowIpcWrapper() {
   registerCredentialsIpc();
   registerModulesIpc();
   registerStorageIpc();
+  registerContribIpc();
+  registerAssetsIpc();
 
   for (const id of activeModules) {
     try {

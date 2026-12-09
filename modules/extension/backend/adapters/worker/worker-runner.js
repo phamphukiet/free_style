@@ -4,7 +4,7 @@
 
 const { Worker } = require("worker_threads");
 const { MSG, waitFor } = require("./messages");
-
+const { createChannel } = require("./channel");
 const READY_TIMEOUT_MS = 3000;
 const MEMORY_LIMIT_MB = 64;
 
@@ -20,6 +20,7 @@ function createWorkerRunner({
     readOwn({ key: "memoryMb", fallback: MEMORY_LIMIT_MB });
   const loadTimeout = () =>
     readOwn({ key: "loadTimeoutMs", fallback: READY_TIMEOUT_MS });
+  const channel = createChannel();
 
   function spawn({ language, data }) {
     const { workerFile } = getRuntime({ language });
@@ -57,12 +58,12 @@ function createWorkerRunner({
   async function inspect({ language, code }) {
     const worker = spawn({ language, data: { mode: "inspect", code } });
     try {
-      const { name, settings, pack } = await waitFor({
+      const { name, settings, pack, commands, events } = await waitFor({
         worker,
         type: MSG.MANIFEST,
         timeout: READY_TIMEOUT_MS,
       });
-      return { name, settings, pack };
+      return { name, settings, pack, commands, events };
     } finally {
       await worker.terminate();
     }
@@ -98,6 +99,12 @@ function createWorkerRunner({
     onCrash: ({ listener }) => {
       crashListeners.add(listener);
       return { dispose: () => crashListeners.delete(listener) };
+    },
+    invoke: ({ id, name, args }) =>
+      channel.invoke({ worker: running.get(id), id, name, args }),
+    deliver: ({ id, name, detail }) => {
+      const worker = running.get(id);
+      if (worker) channel.deliver({ worker, name, detail });
     },
   };
 }

@@ -29,13 +29,21 @@ function lookup({ table, moduleId, name }) {
 /** @param {{ scan: () => object, send: (arg: { channel: string, payload: object }) => void }} deps */
 function createCommandBus({ scan, send }) {
   let table = null;
+  const dynamic = new Map(); // moduleId -> defs (extensions)
   const getTable = () => (table ??= scan());
+const allDefs = () => ({ ...Object.fromEntries(dynamic), ...getTable() });
 
   return {
+    publish: ({ module: moduleId, defs }) => {
+      dynamic.set(moduleId, defs);
+    },
+    retract: ({ module: moduleId }) => {
+      dynamic.delete(moduleId);
+    },
     list: () =>
-      Object.entries(getTable()).flatMap(([moduleId, defs]) =>
-        Object.entries(defs).map(
-          ([name, def]) => describe({ moduleId, name, def }), // ← phải gọi describe
+      Object.entries(allDefs()).flatMap(([moduleId, defs]) =>
+        Object.entries(defs).map(([name, def]) =>
+          describe({ moduleId, name, def }),
         ),
       ),
 

@@ -11,5 +11,9 @@
  * @property {() => Promise<void>} stopAll
  * @property {(args: { id: string }) => boolean} isRunning
  * @property {(args: { listener: (e: { id: string, message: string }) => void }) => { dispose: () => void }} onCrash
+ * @property {(args: { id: string, name: string, args?: object }) => Promise<any>} invoke
+ *   Run a command the ext declared. Rejects when the ext is not running.
+ * @property {(args: { id: string, name: string, detail?: any }) => void} deliver
+ *   Push an app event to a running ext.
  */
 module.exports = {};

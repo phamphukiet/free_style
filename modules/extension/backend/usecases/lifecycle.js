@@ -4,9 +4,18 @@
 
 const { createBuildManifest } = require("./build-manifest");
 const { clearError } = require("../domain/extension");
+const { normalizeContract } = require("../domain/contract");
 
 /** @param {{ repo, codeStore, runner, settings, catalog, checkPack }} deps */
-function createLifecycle({ repo, codeStore, runner, settings, catalog, checkPack }) {
+function createLifecycle({
+  repo,
+  codeStore,
+  runner,
+  settings,
+  catalog,
+  checkPack,
+  contrib,
+}) {
   const started = new Map();
   const buildManifest = createBuildManifest({ settings, checkPack });
 
@@ -19,9 +28,16 @@ function createLifecycle({ repo, codeStore, runner, settings, catalog, checkPack
     try {
       const info = await runner.inspect({ language, code });
       const manifest = buildManifest({ id, info });
+      const contract = normalizeContract(info);
       catalog.set({
         id,
-        info: { name: info.name || id, manifest, error: null, code },
+        info: {
+          name: info.name || id,
+          manifest,
+          error: null,
+          code,
+          ...contract,
+        },
       });
       return { code, manifest };
     } catch (error) {
@@ -48,6 +64,7 @@ function createLifecycle({ repo, codeStore, runner, settings, catalog, checkPack
       throw error;
     }
     started.set(id, JSON.stringify(values));
+    contrib.publish({ id, info: catalog.get({ id }) });
     settings.publish({ id, manifest });
     if (record.lastError) repo.save({ id, record: clearError({ record }) });
   }
@@ -68,6 +85,7 @@ function createLifecycle({ repo, codeStore, runner, settings, catalog, checkPack
   }
 
   async function deactivate({ id }) {
+    contrib.retract({ id });
     started.delete(id);
     settings.retract({ id });
     await runner.stop({ id });

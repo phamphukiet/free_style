@@ -42,6 +42,13 @@ const invokeExt = (name) => async (payload) => {
   return result.data;
 };
 
+const invokeCmd = (prefix) => (name) => async (payload) => {
+  const result = await ipcRenderer.invoke(`${prefix}:${name}`, payload);
+  if (!result?.ok) throw new Error(result?.error || `Error: ${prefix}`);
+  return result.data;
+};
+const invokeAssets = invokeCmd("assets");
+
 function getExposedApi() {
   return {
     storage: {
@@ -235,7 +242,8 @@ function getExposedApi() {
       list: invokeExt("list"),
       languages: invokeExt("languages"),
       root: invokeExt("root"),
-      read: invokeExt("read"), // { id }
+      // read: invokeExt("read"), // { id }
+      commands: invokeExt("commands"),
       create: invokeExt("create"), // { code }
       template: invokeExt("template"), // { language? } → { code }
       save: invokeExt("save"), // { id, code }
@@ -250,6 +258,16 @@ function getExposedApi() {
     },
     modules: {
       active: () => ipcRenderer.invoke(channels.MODULES_ACTIVE),
+    },
+    assets: {
+      pick: invokeAssets("pick"),
+      addUrl: invokeAssets("addUrl"),
+      list: invokeAssets("list"),
+    },
+    surface: { catalog: () => ipcRenderer.invoke("surface:catalog") },
+    contrib: {
+      emit: (payload) => ipcRenderer.invoke("contrib:emit", payload),
+      run: (payload) => ipcRenderer.invoke("contrib:run", payload),
     },
   };
 }

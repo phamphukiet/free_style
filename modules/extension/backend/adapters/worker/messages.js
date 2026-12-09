@@ -7,6 +7,9 @@ const MSG = Object.freeze({
   ERROR: "error", // worker → main: lỗi
   CALL: "call", // worker → main: ext gọi command
   RESULT: "result", // main → worker: kết quả command
+  INVOKE: "invoke", // main → worker: run a command the ext declared
+  INVOKED: "invoked", // worker → main: command result
+  EVENT: "event", // main → worker: an app event the ext subscribed to
 });
 
 /** @param {{ worker: Worker, type: string, timeout: number }} args */

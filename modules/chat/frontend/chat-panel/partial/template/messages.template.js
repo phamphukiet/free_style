@@ -15,7 +15,7 @@ import { typingTemplate } from "./typing.template.js";
 import askCss from "../styles/ask.css?inline";
 import { askTemplate } from "./ask.template.js";
 
-const STYLES = [messageCss, markdownCss, codeBlockCss].join("\n");
+const STYLES = [messageCss, markdownCss, codeBlockCss, askCss].join("\n");
 
 const EMPTY = html`
   <div class="chat-empty">

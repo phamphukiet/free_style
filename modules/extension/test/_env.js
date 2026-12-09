@@ -34,13 +34,21 @@ const presenter = require("../backend/interface/presenter");
 const { resolveGlobalDir } = require("../../../shared/storage/location/home");
 const MODULES_DIR = path.join(__dirname, "..", "..");
 const log = (error) => console.error("  (log)", error.message);
+const { createEngine } = require("../../settings/backend/core/engine");
+const {
+  createRegistry: createSettingsRegistry,
+} = require("../../settings/backend/core/registry");
+const { shorthands } = require("../../settings/backend/manifest/targets");
+const { transforms } = require("../../../shared/surface");
+const { createContrib } = require("../backend/adapters/contrib/contrib");
 
 function createFakeSettings({ store }) {
   const pending = new Set();
   return {
     api: {
       get: ({ fallback }) => fallback,
-      shorthands: () => ({ sets: null, packs: [] }),
+      shorthands,
+      idle: () => Promise.all([...pending]),
     },
     track: (promise) => {
       pending.add(promise);
@@ -69,6 +77,18 @@ function createWorld({ real = false } = {}) {
    });
   const fake = createFakeSettings({ store: settingsStore });
   const settingSource = createSettingSource();
+  const engine = createEngine({
+    registry: createSettingsRegistry({
+      listSources: () => [settingSource.source],
+    }),
+    valuesStore: settingsStore,
+    presetsStore: registry.open({
+      namespace: "settings-presets",
+      scopes: ["global"],
+    }),
+    getTransform: ({ name }) => transforms[name],
+  });
+  settingSource.source.onDidChange({ listener: () => engine.reload() });
   const commandsSent = [];
   let changes = 0;
 
@@ -82,6 +102,7 @@ function createWorld({ real = false } = {}) {
     openStore: () => settingsStore,
   });
   const runner = createWorkerRunner({ getRuntime, commandBus });
+  const contrib = createContrib({ commandBus, runner });
   const usecases = createUsecases({
     repo: createExtensionRepo({ store: extStore }),
     codeStore: createCodeStore({ rootDir: path.join(home, "extensions") }),
@@ -97,6 +118,7 @@ function createWorld({ real = false } = {}) {
       changes++;
     },
     reserved: new Set([...activeModules, "appearance", "syntax"]),
+    contrib,
   });
   runner.onCrash({
     listener: (crash) => usecases.handleCrash(crash).catch(log),
@@ -116,6 +138,10 @@ function createWorld({ real = false } = {}) {
       presenter.extension(usecases.list().find((row) => row.id === id)),
     home,
     settingsStore,
+    engine,
+    contrib,
+    bus: commandBus,
+    settled: fake.idle,
     flush: () => Promise.all([extStore.flush(), settingsStore.flush()]),
     async cleanup({ keep }) {
       await runner.stopAll();

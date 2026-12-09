@@ -10,11 +10,14 @@ const {
   syntaxTerminal,
 } = require("./appearance/transforms/syntax");
 
+const { transforms: surfaceTransforms } = require("../../../../shared/surface");
+
 const TRANSFORMS = {
   "theme.vars": themeVars,
   "theme.monacoBase": themeMonacoBase,
   "syntax.monaco": syntaxMonaco,
   "syntax.terminal": syntaxTerminal,
+  ...surfaceTransforms,
 };
 
 function register() {

@@ -1,13 +1,17 @@
-// css-vars.js — target "css.vars": set biến CSS lên :root (đổi màu mọi part tức thì).
-// Mỗi source (id setting) là 1 layer; thu hồi 1 source không làm mất biến của source khác.
+// css-vars.js — target "css.vars": set CSS variables on :root.
+// Each source (setting id) is one layer. Extension layers are painted above module layers.
 import { registerEffectHandler } from "@shared/setting/effect.js";
 
-const layers = new Map(); // source -> { "--x": "giá trị" }
+const layers = new Map(); // source -> { origin, vars }
+const RANK = { extension: 1 };
 let painted = new Set();
 
 function paint() {
   const style = document.documentElement.style;
-  const merged = Object.assign({}, ...layers.values());
+  const ordered = [...layers.values()].sort(
+    (a, b) => (RANK[a.origin] ?? 0) - (RANK[b.origin] ?? 0),
+  );
+  const merged = Object.assign({}, ...ordered.map((layer) => layer.vars));
   painted.forEach((key) => key in merged || style.removeProperty(key));
   Object.entries(merged).forEach(([key, value]) =>
     style.setProperty(key, value),
@@ -24,9 +28,9 @@ const clean = (payload) =>
 
 registerEffectHandler({
   target: "css.vars",
-  handler: ({ source, payload }) => {
-    layers.delete(source); // set lại để source vừa đổi thắng khi trùng biến
-    layers.set(source, clean(payload));
+  handler: ({ source, origin, payload }) => {
+    layers.delete(source);
+    layers.set(source, { origin, vars: clean(payload) });
     paint();
   },
   revoke: ({ source }) => {

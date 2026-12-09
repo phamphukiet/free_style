@@ -32,12 +32,12 @@ function eventError({ event, catalog }) {
     : `event "${event?.module}.${event?.name}" chưa khai báo trong surface`;
 }
 
-// Tên biến CSS mà effect css.vars của pack định ghi: phải được 1 module khai báo.
-function varError({ name, catalog }) {
-  const found = Object.values(catalog).some((surface) =>
-    declared({ table: surface.vars, name }),
-  );
-  return found ? null : `biến "${name}" chưa khai báo trong surface`;
+const VAR_NAME = /^--[a-z][a-z0-9-]*$/;
+
+function varError({ name }) {
+  return VAR_NAME.test(String(name))
+    ? null
+    : `biến "${name}" phải có dạng --ten`;
 }
 
 const SECTIONS = [

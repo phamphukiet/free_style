@@ -15,7 +15,6 @@ const { createHandleCrash } = require("./handle-crash");
 const { createSyncExtensions } = require("./sync-extensions");
 const { createCatalog } = require("../domain/catalog");
 const { createSetValue } = require("./set-value");
-const { checkPack } = require("../domain/pack");
 
 /** @param {{ repo, codeStore, runner, settings, commandBus, broadcast: Function, reserved: Set<string> }} ports */
 function createUsecases({
@@ -27,6 +26,7 @@ function createUsecases({
   checkPack,
   broadcast,
   reserved,
+  contrib,
 }) {
   const catalog = createCatalog();
   const lifecycle = createLifecycle({
@@ -36,6 +36,7 @@ function createUsecases({
     settings,
     catalog,
     checkPack,
+    contrib,
   });
   const handleCrash = createHandleCrash({
     repo,
