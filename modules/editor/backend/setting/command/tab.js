@@ -1,13 +1,13 @@
 // tab.js: lệnh thao tác tab/pane. Chạy ở renderer.
 module.exports = {
   closeTab: {
-    label: "Đóng tab hiện tại",
-    aliases: ["đóng tab"],
+    label: "Close current tab",
+    aliases: ["close pane"],
     runIn: "renderer",
   },
   split: {
-    label: "Chia đôi màn hình",
-    aliases: ["chia đôi"],
+    label: "Split current tab into two panes",
+    aliases: ["split pane"],
     runIn: "renderer",
   },
 };

@@ -57,11 +57,6 @@ function buildAdapters() {
       ...createCodeStore({ rootDir }),
       ...createCodeWatcher({ rootDir, entries }),
     },
-    runner: createWorkerRunner({
-      getRuntime,
-      commandBus,
-      readOwn: values.readOwn,
-    }),
     settings: {
       ...values,
       publish: settingSource.publish,

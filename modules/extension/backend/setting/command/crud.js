@@ -3,6 +3,16 @@
 // `creator` marks the command chat offers when no existing feature fits.
 
 const { defineCommands } = require("../../../../../shared/command/define");
+const { CLOSING_KEY } = require("../../domain/app-events");
+
+const CLOSE_EXAMPLE = [
+  "module.exports = {",
+  '  name: "Save on close",',
+  "  events: {",
+  `    "${CLOSING_KEY}": (detail, { commands }) => commands.editor.saveAll(),`,
+  "  },",
+  "};",
+].join("\n");
 
 const EXAMPLE = [
   "module.exports = {",
@@ -23,6 +33,9 @@ const GENERATED = [
   "A duration the user states becomes the DEFAULT; keep its unit in the key (minutes, seconds) and convert to ms inside run().",
   "Do not add an enabled setting: the extension switch already turns it on and off.",
   "Save open files with commands.editor.saveAll().",
+  `Optional events: { "module.name": (detail, { settings, commands }) => ... }. Event "${CLOSING_KEY}" fires when the app is closing; the app waits about 1 second, so do only quick work such as commands.editor.saveAll().`,
+  'Use that event for "when the app closes / quits / is turned off". Such an extension has no run() and no settings.',
+  `Example for "save files when the app closes":\n${CLOSE_EXAMPLE}`,
   `Example for "auto save every 1 minute":\n${EXAMPLE}`,
 ].join(" ");
 

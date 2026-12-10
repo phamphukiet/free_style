@@ -4,19 +4,33 @@
 
 const { generatedKeys, fromValues, fillArgs, fillAsk } = require("../deps");
 
-const FENCE = /```[\w-]*\n([\s\S]*?)```/g;
-const ASK = /^\s*ASK:\s*([\s\S]+)$/i;
-const UNREADABLE =
-  "I could not read the values for that command. Please rephrase.";
+const FENCE = /```([\w-]*)\n([\s\S]*?)```/g;
 
-function parseValues(text) {
-  const hit = /\[[\s\S]*\]/.exec(text.replace(FENCE, ""));
+const fencesOf = (text) =>
+  [...text.matchAll(FENCE)].map((m) => ({
+    lang: m[1].toLowerCase(),
+    body: m[2],
+  }));
+
+function tryArray(source) {
+  const hit = /\[[\s\S]*\]/.exec(source);
   try {
     const values = hit ? JSON.parse(hit[0]) : null;
     return Array.isArray(values) ? values : null;
   } catch {
     return null;
   }
+}
+
+const ASK = /^\s*ASK:\s*([\s\S]+)$/i;
+const UNREADABLE =
+  "I could not read the values for that command. Please rephrase.";
+
+function parseValues(text) {
+  const json = fencesOf(text)
+    .filter((f) => f.lang === "json")
+    .map((f) => f.body);
+  return [text.replace(FENCE, ""), ...json].map(tryArray).find(Boolean) ?? null;
 }
 
 /** @param {{ def: object, text: string }} args */
@@ -26,7 +40,9 @@ function parseFill({ def, text }) {
   const values = parseValues(text);
   if (!values) return fillAsk({ question: UNREADABLE });
   const args = fromValues({ schema: def.args, values });
-  const codes = [...text.matchAll(FENCE)].map((m) => m[1].replace(/\n$/, ""));
+  const codes = fencesOf(text)
+    .filter((f) => f.lang !== "json")
+    .map((f) => f.body.replace(/\n$/, ""));
   generatedKeys({ schema: def.args }).forEach((key, i) => {
     if (codes[i] !== undefined) args[key] = codes[i];
   });

@@ -4,8 +4,8 @@
 
 module.exports = {
   saveAll: {
-    label: "Lưu tất cả file đã sửa",
+    label: "Save all open files",
     runIn: "renderer",
-    aliases: ["lưu tất cả"],
+    aliases: ["save all", "save files"],
   },
 };

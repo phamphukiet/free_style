@@ -20,7 +20,7 @@ function toolbar(host) {
       ${actions}
       <button
         class="pane-btn"
-        title="Chia đôi màn hình"
+        title="Split current tab into two panes"
         @click=${() => host.handleSplit()}
       >
         ⊞
