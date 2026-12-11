@@ -33,10 +33,11 @@ const fillAsk = routeAsk;
 /** @typedef {{ id: string, label: string, type?: string, entity: string,
  *   options?: { value: any, label: string }[], valueKey?: string }} Candidate */
 /** @typedef {{ status: "ok"|"empty"|"unavailable", candidates: Candidate[], missing: string }} Resolved */
-const resolved = ({ status, candidates = [], missing = "" }) => ({
+const resolved = ({ status, candidates = [], missing = "", choices = [] }) => ({
   status,
   candidates,
   missing,
+  choices,
 });
 // Turn outcome
 const outcomeChat = ({ content }) => ({ kind: "chat", content });
@@ -68,12 +69,13 @@ const describeOutcome = ({ kind, content, question }) =>
 
 
 // The search contract: chat sends it, the module that owns the entity reads it.
-const searchRequest = ({ entity = "", query = "", limit = 5, known = [] } = {}) => ({
-  entity,
-  query,
-  limit,
-  known,
-});
+const searchRequest = ({
+  entity = "",
+  query = "",
+  limit = 5,
+  known = [],
+  all = false, // true = list every item, no keyword filter
+} = {}) => ({ entity, query, limit, known, all });
 
 // What a module answers: one row per match. `entity` is added by chat, not by the module.
 const candidate = ({ id, label, type = "", options = null, valueKey = "value" }) => ({

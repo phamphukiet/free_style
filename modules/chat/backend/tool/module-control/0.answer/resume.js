@@ -5,6 +5,8 @@
 const { getBus, outcomeChat } = require("../deps");
 const { execute } = require("../5.act/execute");
 const { runIt } = require("../5.act/run");
+const { fill } = require("../3.fill/fill");
+const { askUser } = require("../5.act/ask");
 const { plainChat, createExtension } = require("../5.act/create");
 const text = require("../present");
 
@@ -29,7 +31,19 @@ function onCreate({ ctx, llm, step }) {
   return createExtension({ ctx, llm, commands, message: step.message });
 }
 
-const HANDLERS = { choice: onChoice, confirm: onConfirm, create: onCreate };
+// Button click after "no match": fill the other values with the picked item only.
+async function onPick({ ctx, llm, step }) {
+  const picked = step.options.find((o) => o.id === ctx.answer);
+  if (isNo(ctx) || !picked) return cancelled();
+  const candidates = step.candidates.filter((c) => c.id === picked.value);
+  const { def, message } = step;
+  const filled = await fill({ def, message, candidates, llm });
+  if (filled.kind === "ask")
+    return askUser({ ctx: { ...ctx, message }, question: filled.question });
+  return execute({ ctx, def, args: filled.args, candidates });
+}
+
+const HANDLERS = { choice: onChoice, confirm: onConfirm, create: onCreate, pick: onPick };
 
 /** @param {{ ctx: object, llm: object, step: object }} args */
 const resume = ({ ctx, llm, step }) => HANDLERS[step.type]({ ctx, llm, step });

@@ -25,6 +25,7 @@ module.exports = {
   YES_NO,
   CANCEL,
   CREATE_OPTIONS,
+  pick: ({ entity }) => `No ${entity} matches that. Pick one:`,
   done: ({ def, args }) => `Done: ${def.label}${summarize(args)}`,
   failed: ({ def, message }) => `Could not run "${def.label}": ${message}`,
   created: ({ result }) =>

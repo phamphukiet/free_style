@@ -32,6 +32,11 @@ function rank({ items, keywords, fieldsOf, weights }) {
   return scored.filter((row) => row.hit === best).sort(byRank);
 }
 
+async function listAll({ list, known, limit, toCandidate }) {
+  const items = await list({ known });
+  return items.slice(0, Math.max(1, limit)).map((item) => toCandidate(item));
+}
+
 /**
  * @param {{ entity: string,
  *   list: (arg: { known: object[] }) => object[] | Promise<object[]>,
@@ -41,7 +46,8 @@ function rank({ items, keywords, fieldsOf, weights }) {
  */
 function createEntitySearch({ entity, list, fieldsOf, toCandidate, weights }) {
   return async function search(request) {
-    const { query, limit, known } = searchRequest(request);
+    const { query, limit, known, all } = searchRequest(request);
+    if (all) return listAll({ list, known, limit, toCandidate });
     const keywords = keywordsOf(query);
     if (keywords.length === 0) return [];
     const items = await list({ known });

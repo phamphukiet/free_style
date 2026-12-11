@@ -26,4 +26,16 @@ function askChoice({ ctx, def, args, candidates, choice }) {
   });
 }
 
-module.exports = { stash, askUser, askChoice };
+function askPick({ ctx, def, entity, choices }) {
+  const options = choices.map((c, i) =>
+    askOption({ id: `opt:${i}`, label: c.label, value: c.id }),
+  );
+  return stash({
+    ctx,
+    question: text.pick({ entity }),
+    options: [...options, text.CANCEL],
+    step: { type: "pick", def, message: ctx.message, options, candidates: choices },
+  });
+}
+
+module.exports = { stash, askUser, askChoice, askPick };

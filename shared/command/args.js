@@ -5,7 +5,7 @@
 const toSpec = (spec) => (typeof spec === "string" ? { type: spec } : spec);
 const typeText = (spec) => (spec.many ? `${spec.type}[]` : spec.type);
 const CAST = { string: String, number: Number, boolean: (v) => v };
-
+const onEmptyOf = (spec) => spec.onEmpty ?? "create"; // "create" | "list"
 const castValue = ({ spec, value }) => {
   const cast = CAST[spec.type] ?? ((v) => v);
   return spec.many ? [].concat(value).map((v) => cast(v)) : cast(value);
@@ -84,4 +84,4 @@ function argsError({ schema = {}, args }) {
   return null;
 }
 
-module.exports = { toSchema, argsError, describeArgs, generatedKeys, fromValues, plainKeys };
+module.exports = { toSchema, argsError, describeArgs, generatedKeys, fromValues, plainKeys, onEmptyOf };

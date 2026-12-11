@@ -40,7 +40,7 @@ const GENERATED = [
 ].join(" ");
 
 const code = { type: "string", generated: GENERATED };
-const target = { type: "string", entity: "extension" };
+const target = { type: "string", entity: "extension", onEmpty: "list" };
 
 module.exports = defineCommands({
   module: "extension",
@@ -69,7 +69,9 @@ module.exports = defineCommands({
       label: "Turn an extension on or off",
       aliases: ["switch extension", "turn extension on", "turn extension off"],
       args: { id: target, enabled: "boolean" },
-      guide: ["enabled: true to turn on, false to turn off."],
+      guide: [
+        "enabled: true = turn ON, false = turn OFF"
+      ],
     },
   },
 });

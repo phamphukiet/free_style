@@ -27,7 +27,7 @@
 
 # Chế độ thảo luận
 ## Tuân thủ mức 1
-- Không code
+- Không code, tránh hướng hard code
 - Thảo luận hướng đi, cách giải quyết vấn đề
 - Trả lời cô dọng nhất, trọng ý hơn trọng tiểu tiết, ưu tiên sơ đồ text
 - Hint của chế độ: "đánh giá", "đề xuất", "thảo luận", "thiết kế"
@@ -37,3 +37,4 @@
 - Ưu tiên dùng những gì sẵn có
 - Cấu trúc clean stucture
 - object hóa signature với hàm >= 3 tham số hoặc tham số dễ thay đổi trong quá trình code
+- khi yêu cầu phân tích, hãy phân tích với tư duy phản biện (vấn đề X, đề xuất Y/ đề xuất các làm rõ X bằng Z)
