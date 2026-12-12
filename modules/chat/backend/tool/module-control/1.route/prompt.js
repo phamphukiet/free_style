@@ -41,9 +41,8 @@ function systemOf({ commands, tabModule, notice }) {
     RULES,
     "Modules:",
     ...moduleLines({ commands: sorted }),
-    "Examples:",
-    ...exampleLines({ commands: sorted }),
     notice,
+    "Examples: 'Change theme to dark' -> ['setting','set','theme']",
   ]
     .filter(Boolean)
     .join("\n");
