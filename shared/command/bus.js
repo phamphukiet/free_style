@@ -17,6 +17,8 @@ function describe({ moduleId, name, def }) {
     creator: Boolean(def.creator),
     args: def.args,
     guide: def.guide,
+    example: def.example,
+    fallback: Boolean(def.fallback),
   };
 }
 

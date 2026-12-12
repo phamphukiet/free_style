@@ -1,41 +1,52 @@
 // prompt.js
-// System prompt of call 1: rules + command list.
-// Active module first, aliases only for it, args never sent.
-const { entitiesOf } = require("../4.guard/lookup");
+// System prompt of call 1. Module lines and examples come from the command list,
+// so a new module appears without editing this file.
+
+const { ACTIONS } = require("../deps");
 
 const RULES = [
-  "You route a user message to an app command. Reply in ONE of these forms:",
+  "Reply in ONE of these forms:",
   "CHAT:<answer> - ordinary conversation (markdown allowed).",
-  "ASK:<question> - you need more information to choose a command (one short line).",
-  "NONE - the user wants an action that no listed command can do (one word).",
-  '["module","feature","target"] - a listed command fits (one JSON line, English only). target = 1-3 keywords naming WHAT to change (e.g. "theme", "font size"), never the new value.',
-  "A command with [target: X] acts on things of kind X only. Delete/edit/turn on/off + a named extension -> the command with [target: extension]. settings.set only changes the value of an app setting.",
-  "Never invent commands.",
+  "ASK:<question> - you need more information (one short line).",
+  "NONE - no listed module can do what the user wants.",
+  '["module","action","target"] - a listed module fits (one JSON line).',
+  `action is one of: ${ACTIONS.join(", ")}.`,
+  'target is the feature the user names, 1-3 keywords (e.g. "theme", "font size"), never the new value.',
+  "Never invent modules or actions.",
 ].join("\n");
 
-function lineOf({ def }) {
-  const aliases =
-    def.aliases.length > 0 ? ` (aliases: ${def.aliases.join(", ")})` : "";
-  const kinds = entitiesOf({ def }).map((e) => e.entity);
-  const targets = kinds.length > 0 ? ` [target: ${kinds.join(", ")}]` : "";
-  return `${def.module}.${def.name}  ${def.label}${aliases}${targets}`;
+function moduleLines({ commands }) {
+  const byModule = new Map();
+  commands.forEach((def) =>
+    byModule.set(def.module, [...(byModule.get(def.module) ?? []), def.name]),
+  );
+  return [...byModule].map(
+    ([module, names]) => `${module}: ${names.join(" ")}`,
+  );
 }
+
+const exampleLines = ({ commands }) =>
+  commands
+    .filter((def) => def.example)
+    .map(
+      (def) =>
+        `"${def.example.say}" -> ${JSON.stringify([def.module, def.name, def.example.target])}`,
+    );
 
 /** @param {{ commands: object[], tabModule: string, notice?: string }} args */
 function systemOf({ commands, tabModule, notice }) {
   const rank = (def) => Number(def.module === tabModule);
-  const lines = [...commands]
-    .sort((a, b) => rank(b) - rank(a)) // stable: active module first
-    .map((def) => lineOf({ def }));
+  const sorted = [...commands].sort((a, b) => rank(b) - rank(a)); // active module first
   return [
     RULES,
-    `Active module: ${tabModule || "none"}`,
-    "Commands:",
-    ...lines,
+    "Modules:",
+    ...moduleLines({ commands: sorted }),
+    "Examples:",
+    ...exampleLines({ commands: sorted }),
     notice,
   ]
     .filter(Boolean)
     .join("\n");
 }
 
-module.exports = { systemOf };
+module.exports = { systemOf, exampleLines };

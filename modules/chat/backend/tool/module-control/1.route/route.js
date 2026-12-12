@@ -8,8 +8,8 @@ const { parseReply } = require("./parse");
 const log = createLog({ filename: __filename });
 
 /** @param {{ ctx: object, llm: object, commands: object[], notice?: string }} args */
-async function route({ ctx, llm, commands, notice = "" }) {
-  const system = systemOf({ commands, tabModule: ctx.module, notice });
+async function route({ ctx, llm, commands, notice = "", build = systemOf }) {
+  const system = build({ commands, tabModule: ctx.module, notice });
   const raw = await llm.ask({ system, message: ctx.message });
   log.say({ task: "Prompt", message: system });
   log.say({ task: "Raw", message: String(raw) });

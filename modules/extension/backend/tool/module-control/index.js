@@ -6,7 +6,7 @@
 
 const { expose } = require("../../../../../shared/tool/module-control");
 const { candidate } = require("../../../../../shared/obj/command");
-
+const { coerce } = require("../../../../../shared/command/coerce");
 const nameOf = ({ id, info }) => info?.name ?? id;
 const fieldsOf = (row) => ({ label: nameOf(row), id: row.id });
 const toCandidate = (row) =>
@@ -31,10 +31,15 @@ function createHandlers({ usecases }) {
     return { id };
   }
   return {
-    create, 
+    create,
     update: ({ id, code }) => usecases.save({ id, code }),
     remove: ({ id }) => usecases.remove({ id }),
     enable: ({ id, enabled }) => usecases.setEnabled({ id, enabled }),
+    set: ({ id, key, value }) => {
+      const def = paramOf({ usecases, id, key });
+      const typed = coerce({ type: def.type, options: def.options, value });
+      return usecases.setValue({ id, key, value: typed });
+    },
   };
 }
 
@@ -47,6 +52,15 @@ function exposeExtension({ usecases }) {
     },
     handlers: createHandlers({ usecases }),
   });
+}
+
+function paramOf({ usecases, id, key }) {
+  const row = usecases.list().find((r) => r.id === id);
+  const def = row?.info?.manifest?.settings?.find(
+    (d) => d.id === `${id}.${key}`,
+  );
+  if (!def) throw new Error(`Extension "${id}" has no parameter "${key}"`);
+  return def;
 }
 
 module.exports = { exposeExtension, createHandlers };

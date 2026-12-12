@@ -4,7 +4,20 @@
 
 const toSpec = (spec) => (typeof spec === "string" ? { type: spec } : spec);
 const typeText = (spec) => (spec.many ? `${spec.type}[]` : spec.type);
-const CAST = { string: String, number: Number, boolean: (v) => v };
+const BOOL = new Map(
+  Object.entries({
+    true: true,
+    on: true,
+    yes: true,
+    1: true,
+    false: false,
+    off: false,
+    no: false,
+    0: false,
+  }),
+);
+const toBool = (v) => BOOL.get(String(v).trim().toLowerCase()) ?? v;
+const CAST = { string: String, number: Number, boolean: toBool };
 const onEmptyOf = (spec) => spec.onEmpty ?? "create"; // "create" | "list"
 const castValue = ({ spec, value }) => {
   const cast = CAST[spec.type] ?? ((v) => v);

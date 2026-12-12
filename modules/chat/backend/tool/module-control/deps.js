@@ -13,6 +13,7 @@ const detail = require("../../../../../shared/tool/module-control/detail");
 const createLog = ({ filename }) =>
   createBaseLog({ filename, topic: "command" });
 const lookup = require("../../../../../shared/tool/module-control/lookup");
+const actions = require("../../../../../shared/command/actions");
 
 module.exports = {
   getBus,
@@ -22,4 +23,5 @@ module.exports = {
   ...obj,
   ...lookup,
   ...detail,
+  ...actions,
 };

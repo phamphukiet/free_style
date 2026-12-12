@@ -22,7 +22,7 @@ function parseList(text) {
     return ok
       ? routeCommand({
           module: list[0],
-          feature: list[1],
+          action: list[1],
           target: list[2] ?? "",
         })
       : null;

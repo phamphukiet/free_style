@@ -1,81 +1,75 @@
 // crud.js
 // The bus scans this folder. Logic lives in tool/module-control/index.js.
-// `creator` marks the command chat offers when no existing feature fits.
+// `fallback` = reached only when no built-in module fits. `creator` = the create command.
 
 const { defineCommands } = require("../../../../../shared/command/define");
-const { CLOSING_KEY } = require("../../domain/app-events");
+const { guideText } = require("../../tool/module-control/guide/code");
 
-const CLOSE_EXAMPLE = [
-  "module.exports = {",
-  '  name: "Save on close",',
-  "  events: {",
-  `    "${CLOSING_KEY}": (detail, { commands }) => commands.editor.saveAll(),`,
-  "  },",
-  "};",
-].join("\n");
-
-const EXAMPLE = [
-  "module.exports = {",
-  '  name: "Auto save",',
-  "  settings: {",
-  '    minutes: { label: "Save every", default: 1, options: [1, 5, 10], unit: "min" },',
-  "  },",
-  "  run({ settings, commands }) {",
-  "    setInterval(() => commands.editor.saveAll(), settings.minutes * 60000);",
-  "  },",
-  "};",
-].join("\n");
-
-const GENERATED = [
-  "complete JavaScript source of the extension (CommonJS, no require/process/fs).",
-  "Shape: module.exports = { name, settings, run({ settings, commands }) }.",
-  "settings: { key: { label, default, options?, unit? } }; default must be one of options.",
-  "A duration the user states becomes the DEFAULT; keep its unit in the key (minutes, seconds) and convert to ms inside run().",
-  "Do not add an enabled setting: the extension switch already turns it on and off.",
-  "Save open files with commands.editor.saveAll().",
-  `Optional events: { "module.name": (detail, { settings, commands }) => ... }. Event "${CLOSING_KEY}" fires when the app is closing; the app waits about 1 second, so do only quick work such as commands.editor.saveAll().`,
-  'Use that event for "when the app closes / quits / is turned off". Such an extension has no run() and no settings.',
-  `Example for "save files when the app closes":\n${CLOSE_EXAMPLE}`,
-  `Example for "auto save every 1 minute":\n${EXAMPLE}`,
-].join(" ");
-
-const code = { type: "string", generated: GENERATED };
+const code = {
+  type: "string",
+  get generated() {
+    return guideText();
+  },
+};
 const target = { type: "string", entity: "extension", onEmpty: "list" };
+const id = "id: the extension candidate; never ask the user for it.";
 
 module.exports = defineCommands({
   module: "extension",
   commands: {
     create: {
-      label: "Create a new extension for something no existing feature does",
-      aliases: ["new extension"],
+      label: "Create a new extension",
       creator: true,
+      fallback: true,
+      example: {
+        say: "add a theme color picker",
+        target: "theme-color-picker",
+      },
       args: { name: "string", code },
       guide: [
-        "name: a short title YOU choose from the request (e.g. Auto save). Never ask the user for it.",
+        "name: a short title YOU choose from the request. Never ask the user for it.",
       ],
     },
     update: {
       label:
-        "Change what an existing extension does (its behavior, interval, timing or code)",
-      aliases: ["edit extension"],
+        "Change the CODE of an extension; only when no declared parameter fits the request",
+      fallback: true,
+      example: {
+        say: "make auto save also save on close",
+        target: "auto-save",
+      },
       args: { id: target, code },
       guide: [
-        "id: the extension candidate; never ask the user for it.",
-        "code: the COMPLETE updated source, in ONE fenced ```js block placed AFTER the JSON array. Start from the current content shown above, change only what the user asked, keep everything else.",
-        "Reply format: the JSON array on the first line, then the ```js block. Never omit the block.",
+        id,
+        "code: the COMPLETE updated source in ONE ```js block AFTER the JSON array. Start from the current content above, change only what was asked.",
+        "Reply: the JSON array on the first line, then the ```js block. Never omit the block.",
       ],
     },
-    remove: {
-      label: "Delete an extension",
-      aliases: ["delete extension"],
-      danger: true,
-      args: { id: target },
+    set: {
+      label:
+        "Change a parameter an extension declares (interval, minutes, switches, colors); prefer this over update",
+      fallback: true,
+      example: { say: "change auto save to 5 minutes", target: "auto-save" },
+      args: { id: target, key: "string", value: "string" },
+      guide: [
+        id,
+        "key: parameter name exactly as declared under settings in the current code above.",
+        "value: the new value as plain text; for a select parameter use one of its options.",
+      ],
     },
     enable: {
       label: "Turn an extension on or off",
-      aliases: ["switch extension", "turn extension on", "turn extension off"],
+      fallback: true,
+      example: { say: "turn off auto save", target: "auto-save" },
       args: { id: target, enabled: "boolean" },
       guide: ["enabled: true = turn ON, false = turn OFF"],
+    },
+    remove: {
+      label: "Delete an extension",
+      fallback: true,
+      danger: true,
+      example: { say: "delete the auto save feature", target: "auto-save" },
+      args: { id: target },
     },
   },
 });

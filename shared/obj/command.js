@@ -18,10 +18,10 @@ const askOption = ({ id, label, value = null }) => ({ id, label, value });
 const routeChat = ({ content }) => ({ kind: "chat", content });
 const routeAsk = ({ question }) => ({ kind: "ask", question });
 const routeNone = () => ({ kind: "none" });
-const routeCommand = ({ module, feature, target = "" }) => ({
+const routeCommand = ({ module, action, target = "" }) => ({
   kind: "cmd",
   module,
-  feature,
+  action,
   target,
 });
 
@@ -60,8 +60,8 @@ const toReply = ({ outcome, tokenUsed }) =>
   });
 
 // Safe for logs: never includes message text, args values or keys.
-const describeRoute = ({ kind, module, feature, target }) =>
-  [kind, module, feature, target].filter(Boolean).join(" ");
+const describeRoute = ({ kind, module, action, target }) =>
+  [kind, module, action, target].filter(Boolean).join(" ");
 const describeFill = ({ kind, args = {} }) =>
   `${kind} keys=${Object.keys(args).join(",")}`;
 const describeOutcome = ({ kind, content, question }) =>

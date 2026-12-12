@@ -31,7 +31,7 @@
 - Thảo luận hướng đi, cách giải quyết vấn đề
 - Trả lời cô dọng nhất, trọng ý hơn trọng tiểu tiết, ưu tiên sơ đồ text
 - Hint của chế độ: "đánh giá", "đề xuất", "thảo luận", "thiết kế"
-- Xem qua note.md
+- Xem qua note.m1, test.md
 # Tuân thủ mức 2
 - Ưu tiên tính bảo trì và tái sử dụng của code, việc crud uc cấp thấp không được bảo trì quá 2 file
 - Ưu tiên dùng những gì sẵn có

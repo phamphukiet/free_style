@@ -3,11 +3,12 @@
 
 const { toSchema } = require("../deps");
 
-const visible = (commands) => commands.filter((def) => !def.creator);
+const visible = (commands) =>
+  commands.filter((def) => !def.creator && !def.fallback);
 const creatorOf = (commands) => commands.find((def) => def.creator) ?? null;
 
-const findCommand = ({ commands, module, feature }) =>
-  commands.find((def) => def.module === module && def.name === feature) ?? null;
+const findCommand = ({ commands, module, action }) =>
+  commands.find((def) => def.module === module && def.name === action) ?? null;
 
 // Variables that point at an entity, in schema order: [{ key, entity }].
 const entitiesOf = ({ def }) =>

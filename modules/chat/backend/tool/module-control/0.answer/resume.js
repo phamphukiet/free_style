@@ -9,7 +9,6 @@ const { fill } = require("../3.fill/fill");
 const { askUser } = require("../5.act/ask");
 const { plainChat, createExtension } = require("../5.act/create");
 const text = require("../present");
-const { actOn, fillRun } = require("../2.resolve/rescue");
 const isNo = (ctx) => ctx.answer === text.NO_ID;
 const cancelled = () => outcomeChat({ content: text.cancelled() });
 
@@ -43,29 +42,11 @@ async function onPick({ ctx, llm, step }) {
   return execute({ ctx, def, args: filled.args, candidates });
 }
 
-// Several extensions matched: the click picks the object, then choose the action.
-function onRescue({ ctx, llm, step }) {
-  const picked = step.options.find((o) => o.id === ctx.answer);
-  if (isNo(ctx) || !picked) return cancelled();
-  const { pool, message } = step;
-  return actOn({ ctx, llm, pool, hit: picked.value, message });
-}
-
-// Action buttons: the click picks the command for the known extension.
-function onAction({ ctx, llm, step }) {
-  const picked = step.options.find((o) => o.id === ctx.answer);
-  if (isNo(ctx) || !picked) return cancelled();
-  const own = { ...ctx, message: step.message };
-  return fillRun({ ctx: own, llm, def: picked.value, hit: step.hit });
-}
-
 const HANDLERS = {
   choice: onChoice,
   confirm: onConfirm,
   create: onCreate,
   pick: onPick,
-  rescue: onRescue,
-  action: onAction,
 };
 
 /** @param {{ ctx: object, llm: object, step: object }} args */

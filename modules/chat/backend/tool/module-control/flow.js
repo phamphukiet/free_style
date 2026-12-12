@@ -1,77 +1,92 @@
 // flow.js
-// READ THIS FIRST. One chat turn, in order (call = LLM call, limit 4 per minute):
+// READ THIS FIRST. One chat turn (call = LLM call, limit 4 per minute):
 //
 //   0.answer   user clicked a button?          resume the stored step    0 calls
-//   1.route    CHAT | ASK | NONE | [m, f, t]   pick the command          1 call
+//   1.route    CHAT | ASK | NONE | [m, a, t]   pick module + action      1 call
 //   2.resolve  target keywords -> candidates   owner module searches     0 calls
+//   fallback   NONE or no match -> route again 1 call, fallback module only
 //   3.fill     values for ONE command          fill the arguments        1 call
-//   4.guard    command exists, args valid, value in options              0 calls
-//   5.act      run it | ask the user | offer an extension                0 calls
-//
-// CHAT = 1 call, command = 2 calls, new extension = 3 calls.
+//   4.guard / 5.act                            validate, then run/ask    0 calls
 
 const { getBus, createLog, outcomeChat, describeOutcome } = require("./deps");
 const { pending } = require("./0.answer/pending");
 const { resume } = require("./0.answer/resume");
 const { pickRoute } = require("./1.route/pick");
 const { resolveTarget } = require("./2.resolve/resolve");
-const { rescueRoute } = require("./2.resolve/rescue");
+const { poolOf, fallbackRoute } = require("./fallback");
 const { fill } = require("./3.fill/fill");
 const { visible, findCommand } = require("./4.guard/lookup");
 const { askUser, askPick } = require("./5.act/ask");
 const { execute } = require("./5.act/execute");
-const { offerCreate } = require("./5.act/create");
+const { offerCreate, plainChat } = require("./5.act/create");
 
 const log = createLog({ filename: __filename });
-const text = require("./present");
-const partial = (found) =>
-  found.status === "empty" && found.candidates.length > 0;
 
 const hasChoices = (found) =>
   found.status === "empty" && found.choices.length > 0;
 
-async function rescue({ ctx, llm, all, commands, from, target }) {
-  const done = await rescueRoute({ ctx, llm, commands: all, from, target });
-  return done ?? offerCreate({ ctx, llm, commands: all });
-}
-
-// Steps 2 -> 5 for the command the router picked.
-async function runRoute({ ctx, llm, all, commands, route }) {
-  const { module, feature, target } = route;
-  const def = findCommand({ commands, module, feature });
-  const found = await resolveTarget({ def, target });
-  log.say({
-    task: "Found",
-    message: `${module}.${feature} status=${found.status} missing=${found.missing || "none"} choices=${found.choices.length}`,
-  });
-  if (partial(found))
-    return askUser({
-      ctx,
-      question: text.noMatch({ entity: found.missing }),
-    });
-  if (hasChoices(found))
-    return askPick({
-      ctx,
-      def,
-      entity: found.missing,
-      choices: found.choices,
-    });
-    if (found.status === "empty")
-      return rescue({ ctx, llm, all, commands, from: def.module, target });
-  if (found.status !== "ok") return offerCreate({ ctx, llm, commands: all });
-  const { candidates } = found;
+async function fillRun({ ctx, llm, def, candidates }) {
   const filled = await fill({ def, message: ctx.message, candidates, llm }); // step 3
   if (filled.kind === "ask") return askUser({ ctx, question: filled.question });
   return execute({ ctx, def, args: filled.args, candidates }); // steps 4 + 5
 }
 
-const BY_KIND = {
-  none: ({ ctx, llm, all, commands }) =>
-    rescue({ ctx, llm, all, commands, from: "", target: "" }),
+// Steps 2 -> 5 for a picked command. `miss` runs when nothing matches.
+async function runRoute({ ctx, llm, all, pool, route, miss }) {
+  const { module, action, target } = route;
+  const def = findCommand({ commands: pool, module, action });
+  if (!def) return miss();
+  if (def.creator) return offerCreate({ ctx, llm, commands: all });
+  const found = await resolveTarget({ def, target });
+  log.say({
+    task: "Found",
+    message: `${module}.${action} status=${found.status} choices=${found.choices.length}`,
+  });
+  if (hasChoices(found))
+    return askPick({ ctx, def, entity: found.missing, choices: found.choices });
+  if (found.status !== "ok") return miss();
+  return fillRun({ ctx, llm, def, candidates: found.candidates });
+}
+
+const COMMON = {
   chat: ({ route }) => outcomeChat({ content: route.content }),
   ask: ({ ctx, route }) => askUser({ ctx, question: route.question }),
-  none: ({ ctx, llm, all }) => offerCreate({ ctx, llm, commands: all }),
-  cmd: runRoute,
+};
+
+// The second route call. Last stop: a plain chat answer.
+const FALLBACK_KIND = {
+  ...COMMON,
+  none: ({ ctx, llm }) => plainChat({ ctx, llm }),
+  cmd: ({ ctx, llm, all, pool, route }) =>
+    runRoute({
+      ctx,
+      llm,
+      all,
+      pool,
+      route,
+      miss: () => plainChat({ ctx, llm }),
+    }),
+};
+
+async function fallback({ ctx, llm, all }) {
+  const pool = poolOf(all);
+  if (pool.length === 0) return plainChat({ ctx, llm });
+  const route = await fallbackRoute({ ctx, llm, pool });
+  return FALLBACK_KIND[route.kind]({ ctx, llm, all, pool, route });
+}
+
+const BY_KIND = {
+  ...COMMON,
+  none: ({ ctx, llm, all }) => fallback({ ctx, llm, all }),
+  cmd: ({ ctx, llm, all, commands, route }) =>
+    runRoute({
+      ctx,
+      llm,
+      all,
+      pool: commands,
+      route,
+      miss: () => fallback({ ctx, llm, all }),
+    }),
 };
 
 // Step 1 for a fresh message.
