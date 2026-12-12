@@ -55,9 +55,15 @@ module.exports = defineCommands({
       ],
     },
     update: {
-      label: "Rewrite the code of an existing extension",
+      label:
+        "Change what an existing extension does (its behavior, interval, timing or code)",
       aliases: ["edit extension"],
       args: { id: target, code },
+      guide: [
+        "id: the extension candidate; never ask the user for it.",
+        "code: the COMPLETE updated source, in ONE fenced ```js block placed AFTER the JSON array. Start from the current content shown above, change only what the user asked, keep everything else.",
+        "Reply format: the JSON array on the first line, then the ```js block. Never omit the block.",
+      ],
     },
     remove: {
       label: "Delete an extension",
@@ -69,9 +75,7 @@ module.exports = defineCommands({
       label: "Turn an extension on or off",
       aliases: ["switch extension", "turn extension on", "turn extension off"],
       args: { id: target, enabled: "boolean" },
-      guide: [
-        "enabled: true = turn ON, false = turn OFF"
-      ],
+      guide: ["enabled: true = turn ON, false = turn OFF"],
     },
   },
 });

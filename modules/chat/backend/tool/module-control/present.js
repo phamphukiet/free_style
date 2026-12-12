@@ -38,4 +38,6 @@ module.exports = {
     "No existing feature does that. Create an extension for it?",
   cancelled: () => "Cancelled.",
   noMatch: ({ entity }) => `No ${entity} matches that. Which one do you mean?`,
+  which: () => "Which extension do you mean?",
+  action: ({ label }) => `What should I do with "${label}"?`,
 };

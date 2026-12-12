@@ -64,8 +64,10 @@ function createLifecycle({
       throw error;
     }
     started.set(id, JSON.stringify(values));
+    const hasEffects = (manifest) =>
+      manifest.settings.some((def) => def.effects?.length > 0);
     contrib.publish({ id, info: catalog.get({ id }) });
-    settings.publish({ id, manifest });
+    if (hasEffects(manifest)) settings.publish({ id, manifest });
     if (record.lastError) repo.save({ id, record: clearError({ record }) });
   }
 

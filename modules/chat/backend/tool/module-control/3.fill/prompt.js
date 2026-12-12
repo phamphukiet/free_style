@@ -2,8 +2,7 @@
 // System prompt of call 2: variables of ONE command as "name: type" pairs, in order.
 // The agent replies with ONE JSON array of values (same order, same count).
 
-const { toSchema, plainKeys } = require("../deps");
-
+const { toSchema, plainKeys, detailBlocks } = require("../deps");
 const typeOf = (spec) => (spec.many ? `${spec.type}[]` : spec.type);
 const entityOf = (c, fallback = "") => c.entity ?? fallback;
 
@@ -54,22 +53,13 @@ function systemOf({ def, candidates }) {
   const variables = keys.map((key, index) =>
     variableLine({ key, spec: specs[key], index, candidates }),
   );
-  // return [
-  //   `Fill the variables of command ${def.module}.${def.name}.`,
-  //   "Reply with ONE JSON array: one value per variable, same order, same count.",
-  //   "Variables (name: type):",
-  //   ...variables,
-  //   ...candidateBlocks({ candidates }),
-  //   `Format: [${keys.map((key) => `<${key}>`).join(", ")}]`,
-  //   "Use null for an optional variable you do not know.",
-  //   "If a required value is missing from the message, reply ASK:<one short question> instead.",
-  // ].join("\n");
   return [
     `Fill the variables of command ${def.module}.${def.name}.`,
     "Reply with ONE JSON array: one value per variable, same order, same count.",
     "Variables (name: type):",
     ...variables,
     ...candidateBlocks({ candidates }),
+    ...detailBlocks({ candidates }),
     `Format: [${keys.map((key) => `<${key}>`).join(", ")}]`,
     ...generatedLines({ specs }),
     ...(def.guide ?? []),

@@ -10,7 +10,12 @@ const { candidate } = require("../../../../../shared/obj/command");
 const nameOf = ({ id, info }) => info?.name ?? id;
 const fieldsOf = (row) => ({ label: nameOf(row), id: row.id });
 const toCandidate = (row) =>
-  candidate({ id: row.id, label: nameOf(row), type: "extension" });
+  candidate({
+    id: row.id,
+    label: nameOf(row),
+    type: "extension",
+    detail: row.info?.code ?? "",
+  });
 
 /** @param {{ usecases: object }} args */
 function createHandlers({ usecases }) {

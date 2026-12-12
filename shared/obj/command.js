@@ -78,12 +78,20 @@ const searchRequest = ({
 } = {}) => ({ entity, query, limit, known, all });
 
 // What a module answers: one row per match. `entity` is added by chat, not by the module.
-const candidate = ({ id, label, type = "", options = null, valueKey = "value" }) => ({
+const candidate = ({
+  id,
+  label,
+  type = "",
+  options = null,
+  valueKey = "value",
+  detail = "",
+}) => ({
   id,
   label,
   type,
   options,
   valueKey,
+  detail,
 });
 
 // Safe for logs: keywords only, never the user message or values.

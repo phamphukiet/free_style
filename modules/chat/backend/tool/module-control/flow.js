@@ -30,18 +30,9 @@ const partial = (found) =>
 const hasChoices = (found) =>
   found.status === "empty" && found.choices.length > 0;
 
-// Nothing matched: try the extension commands once, else offer to create one.
-async function rescue({ ctx, llm, all, commands, def, target }) {
-  const next = await rescueRoute({
-    ctx,
-    llm,
-    commands: all,
-    from: def.module,
-    target,
-  });
-  if (!next) return offerCreate({ ctx, llm, commands: all });
-  if (next.kind === "ask") return askUser({ ctx, question: next.question });
-  return runRoute({ ctx, llm, all, commands, route: next });
+async function rescue({ ctx, llm, all, commands, from, target }) {
+  const done = await rescueRoute({ ctx, llm, commands: all, from, target });
+  return done ?? offerCreate({ ctx, llm, commands: all });
 }
 
 // Steps 2 -> 5 for the command the router picked.
@@ -65,8 +56,8 @@ async function runRoute({ ctx, llm, all, commands, route }) {
       entity: found.missing,
       choices: found.choices,
     });
-  if (found.status === "empty")
-    return rescue({ ctx, llm, all, commands, def, target });
+    if (found.status === "empty")
+      return rescue({ ctx, llm, all, commands, from: def.module, target });
   if (found.status !== "ok") return offerCreate({ ctx, llm, commands: all });
   const { candidates } = found;
   const filled = await fill({ def, message: ctx.message, candidates, llm }); // step 3
@@ -75,6 +66,8 @@ async function runRoute({ ctx, llm, all, commands, route }) {
 }
 
 const BY_KIND = {
+  none: ({ ctx, llm, all, commands }) =>
+    rescue({ ctx, llm, all, commands, from: "", target: "" }),
   chat: ({ route }) => outcomeChat({ content: route.content }),
   ask: ({ ctx, route }) => askUser({ ctx, question: route.question }),
   none: ({ ctx, llm, all }) => offerCreate({ ctx, llm, commands: all }),

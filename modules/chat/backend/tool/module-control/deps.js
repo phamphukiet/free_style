@@ -9,9 +9,17 @@ const {
 } = require("../../../../../shared/core/capability-registry");
 const { createLog: createBaseLog } = require("../../../../../shared/log");
 const obj = require("../../../../../shared/obj/command");
-
+const detail = require("../../../../../shared/tool/module-control/detail");
 const createLog = ({ filename }) =>
   createBaseLog({ filename, topic: "command" });
 const lookup = require("../../../../../shared/tool/module-control/lookup");
 
-module.exports = { getBus, getService, createLog, ...args, ...obj, ...lookup };
+module.exports = {
+  getBus,
+  getService,
+  createLog,
+  ...args,
+  ...obj,
+  ...lookup,
+  ...detail,
+};

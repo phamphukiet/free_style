@@ -1,6 +1,14 @@
+// rescue.js
+// The chosen command found nothing. Look for a related extension (local search,
+// 0 calls). 0 hits -> null (caller offers create). Returns an outcome otherwise.
+
 const { createLog, findEntitySearch, searchRequest } = require("../deps");
-const { creatorOf, findCommand, entitiesOf } = require("../4.guard/lookup");
-const { route } = require("../1.route/route");
+const { creatorOf, entitiesOf } = require("../4.guard/lookup");
+const { fill } = require("../3.fill/fill");
+const { execute } = require("../5.act/execute");
+const { askUser } = require("../5.act/ask");
+const { chooseAction } = require("./action");
+const { askEntity, askAction } = require("./rescue-ask");
 
 const log = createLog({ filename: __filename });
 const LIMIT = 5;
@@ -11,45 +19,41 @@ function poolOf({ commands, from }) {
   return commands.filter((def) => def.module === owner && !def.creator);
 }
 
-// Entity kind the pool commands act on (e.g. "extension").
-const entityOfPool = (pool) => entitiesOf({ def: pool[0] })[0]?.entity;
-
-async function probe({ pool, target }) {
-  const entity = entityOfPool(pool);
+async function probe({ pool, query }) {
+  const entity = entitiesOf({ def: pool[0] })[0]?.entity;
   const search = entity && findEntitySearch({ module: pool[0].module, entity });
   if (!search) return [];
-  const found = await search(
-    searchRequest({ entity, query: target, limit: LIMIT }),
-  );
-  return Array.isArray(found) ? found : [];
+  const found = await search(searchRequest({ entity, query, limit: LIMIT }));
+  const list = Array.isArray(found) ? found : [];
+  return list.map((c) => ({ ...c, entity }));
 }
 
-const noticeOf = (names) =>
-  `No app feature matched. These extensions look related: ${names.join(", ")}. ` +
-  "Pick ONLY from the listed commands, with target = one of these names, or reply NONE.";
+/** Fill the other values for a known extension, then guard + run. */
+async function fillRun({ ctx, llm, def, hit }) {
+  const candidates = [hit];
+  const filled = await fill({ def, message: ctx.message, candidates, llm });
+  if (filled.kind === "ask") return askUser({ ctx, question: filled.question });
+  return execute({ ctx, def, args: filled.args, candidates });
+}
+
+/** Known extension: choose the action, or show action buttons. */
+async function actOn({ ctx, llm, pool, hit, message }) {
+  const own = { ...ctx, message };
+  const def = await chooseAction({ ctx: own, llm, pool, hit });
+  if (!def) return askAction({ ctx: own, pool, hit });
+  return fillRun({ ctx: own, llm, def, hit });
+}
 
 /** @param {{ ctx: object, llm: object, commands: object[], from: string, target: string }} args */
 async function rescueRoute({ ctx, llm, commands, from, target }) {
   const pool = poolOf({ commands, from });
   if (pool.length === 0) return null;
-  const hits = await probe({ pool, target });
-  log.say({ task: "Probe", message: `"${target}" -> ${hits.length}` });
+  const query = target || ctx.message;
+  const hits = await probe({ pool, query });
+  log.say({ task: "Probe", message: `"${query}" -> ${hits.length}` });
   if (hits.length === 0) return null;
-  const notice = noticeOf(hits.map((h) => h.label));
-  const next = await route({ ctx, llm, commands: pool, notice });
-  const ok =
-    next.kind === "ask" ||
-    (next.kind === "cmd" &&
-      findCommand({
-        commands: pool,
-        module: next.module,
-        feature: next.feature,
-      }));
-  log.say({
-    task: "Rescue",
-    message: `from=${from} -> ${ok ? next.kind : "none"}`,
-  });
-  return ok ? next : null;
+  if (hits.length > 1) return askEntity({ ctx, pool, hits });
+  return actOn({ ctx, llm, pool, hit: hits[0], message: ctx.message });
 }
 
-module.exports = { rescueRoute };
+module.exports = { rescueRoute, actOn, fillRun };
