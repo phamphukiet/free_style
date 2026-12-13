@@ -23,6 +23,7 @@
 | 11 | `set` của extension ghi qua `usecases.setValue`, không đi qua settings engine; `settings.set` của chat không chạm tham số của ext (một nguồn ghi). |
 | 12 | Với ext: ưu tiên `set` khi danh sách tham số trong candidate phủ yêu cầu; không có tham số phù hợp mới `update` code. |
 | 13 | Bỏ `rescue`, `rescue-ask`, `chooseAction` (+1 call). |
+| 14 | action set nhận mảng giá trị [key, value]
 
 ## 3. Sơ đồ tổng
 
@@ -121,6 +122,37 @@ OUT ["extension","action","target"]
 - `create` → hỏi xác nhận "Create an extension?" (Yes/No) → fill → run.
 - Các action còn lại → `2.resolve` với module = extension → 3 → 5.
 - Fallback đọc module có cờ `fallback: true` trong command, không gọi cứng tên `extension`.
+
+### otherwise/ (khi lệnh đã chọn không chạy được)
+Tái sử dụng cho mọi module, không biết tên module/action nào, không cần cờ trên command.
+Cùng khuôn với `fallback/`: một lượt route phụ với prompt riêng.
+
+```
+TRIGGER  4.guard báo lỗi args (VD set: fill trả null / key không khai báo)
+         → gọi otherwise thay vì báo lỗi thẳng
+
+IN  pool = lệnh CÙNG module với lệnh vừa lỗi
+           trừ chính nó, trừ creator, trừ lệnh đã thử (step.tried)
+    pool rỗng → báo lỗi như cũ (hết đường)
+    system:
+      "<module>.<action>" could not run: <reason>.
+      Pick another action of module "<module>" that can do the request.
+      Reply ONE JSON line: ["<module>","action","target"]  or  NONE
+      Actions:
+        <name>: <label>            (từ pool)
+      Examples: (từ trường example của pool)
+OUT ["module","action","target"] | NONE
+     │
+     ├─ NONE / tên sai (pickRoute retry 1 lần) ─► báo lỗi như cũ
+     └─ cmd ─► hỏi Yes/No: "<label> instead?"   (stash step "otherwise")
+                  ├─ No  ─► Cancelled
+                  └─ Yes ─► 2.resolve ─► 3.fill ─► 4.guard ─► 5.act
+                            (tried += lệnh vừa lỗi: không lặp vô hạn)
+```
+
+- Gọi qua `pickRoute({ build })`, đúng cách `fallback/` đang dùng, nên không viết thêm cơ chế retry.
+- Ngữ nghĩa "khi nào dùng cái nào" nằm ở `label` của command (VD update: "only when no declared parameter fits"), không nằm trong code.
+- Bước xác nhận Yes/No luôn có, vì lệnh thay thế có thể đổi nhiều hơn lệnh gốc (VD sửa code thay vì đổi tham số).
 
 ### 3.fill
 ```

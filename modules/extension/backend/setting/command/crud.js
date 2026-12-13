@@ -47,14 +47,14 @@ module.exports = defineCommands({
     },
     set: {
       label:
-        "Change a parameter an extension declares (interval, minutes, switches, colors); prefer this over update",
+        "Change parameters an extension declares (interval, minutes, switches, colors); prefer this over update",
       fallback: true,
       example: { say: "change auto save to 5 minutes", target: "auto-save" },
-      args: { id: target, key: "string", value: "string" },
+      args: { id: target, changes: "pairs" },
       guide: [
         id,
-        "key: parameter name exactly as declared under settings in the current code above.",
-        "value: the new value as plain text; for a select parameter use one of its options.",
+        'changes: JSON array of [key, value] pairs, e.g. [["minutes", 5]]. Keys exactly as declared under settings in the current code above.',
+        "If the code declares no setting that fits the request, use null.",
       ],
     },
     enable: {

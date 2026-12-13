@@ -12,11 +12,17 @@ const text = require("../present");
 const isNo = (ctx) => ctx.answer === text.NO_ID;
 const cancelled = () => outcomeChat({ content: text.cancelled() });
 
-function onChoice({ ctx, step }) {
+function onChoice({ ctx, llm, step }) {
   const picked = step.options.find((o) => o.id === ctx.answer);
   if (isNo(ctx) || !picked) return cancelled();
   const args = { ...step.args, [step.key]: picked.value };
-  return execute({ ctx, def: step.def, args, candidates: step.candidates });
+  return execute({
+    ctx,
+    llm,
+    def: step.def,
+    args,
+    candidates: step.candidates,
+  });
 }
 
 function onConfirm({ ctx, step }) {
@@ -39,7 +45,23 @@ async function onPick({ ctx, llm, step }) {
   const filled = await fill({ def, message, candidates, llm });
   if (filled.kind === "ask")
     return askUser({ ctx: { ...ctx, message }, question: filled.question });
-  return execute({ ctx, def, args: filled.args, candidates });
+  return execute({
+    ctx: { ...ctx, message },
+    llm,
+    def,
+    args: filled.args,
+    candidates,
+  });}
+
+// "Yes" on the suggestion: fill and run the offered command with the same candidates.
+async function onOtherwise({ ctx, llm, step }) {
+  if (isNo(ctx)) return cancelled();
+  const { def, message, candidates, tried } = step;
+  const filled = await fill({ def, message, candidates, llm });
+  if (filled.kind === "ask")
+    return askUser({ ctx: { ...ctx, message }, question: filled.question });
+  const own = { ...ctx, message };
+  return execute({ ctx: own, llm, def, args: filled.args, candidates, tried });
 }
 
 const HANDLERS = {
@@ -47,6 +69,7 @@ const HANDLERS = {
   confirm: onConfirm,
   create: onCreate,
   pick: onPick,
+  otherwise: onOtherwise,
 };
 
 /** @param {{ ctx: object, llm: object, step: object }} args */

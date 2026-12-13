@@ -38,4 +38,13 @@ function askPick({ ctx, def, entity, choices }) {
   });
 }
 
-module.exports = { stash, askUser, askChoice, askPick };
+function askOtherwise({ ctx, def, candidates, tried }) {
+  return stash({
+    ctx,
+    question: text.instead({ def }),
+    options: text.YES_NO,
+    step: { type: "otherwise", def, message: ctx.message, candidates, tried },
+  });
+}
+
+module.exports = { stash, askUser, askChoice, askPick, askOtherwise };

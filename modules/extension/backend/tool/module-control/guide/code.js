@@ -3,7 +3,7 @@
 // Syntax is the fixed contract; names come from surface-guide.js at call time.
 
 const { AUTO_SAVE, SAVE_ON_CLOSE } = require("./examples");
-const { surfaceGuide } = require("./surface-guide");
+const { surfaceGuide } = require("./examples_with_pack");
 
 const SYNTAX = [
   "complete JavaScript source (CommonJS, no require/process/fs).",

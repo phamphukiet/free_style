@@ -28,7 +28,7 @@ const hasChoices = (found) =>
 async function fillRun({ ctx, llm, def, candidates }) {
   const filled = await fill({ def, message: ctx.message, candidates, llm }); // step 3
   if (filled.kind === "ask") return askUser({ ctx, question: filled.question });
-  return execute({ ctx, def, args: filled.args, candidates }); // steps 4 + 5
+  return execute({ ctx, llm, def, args: filled.args, candidates });
 }
 
 // Steps 2 -> 5 for a picked command. `miss` runs when nothing matches.
@@ -90,10 +90,13 @@ const BY_KIND = {
 };
 
 // Step 1 for a fresh message.
+const routeOnly = require("./route-only");
 async function start({ ctx, llm }) {
   const all = getBus().list();
   const commands = visible(all);
   const route = await pickRoute({ ctx, llm, commands });
+  if (route.kind === "cmd" && routeOnly.enabled())
+    return routeOnly.show({ route });
   return BY_KIND[route.kind]({ ctx, llm, all, commands, route });
 }
 

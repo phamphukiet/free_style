@@ -35,10 +35,15 @@ function createHandlers({ usecases }) {
     update: ({ id, code }) => usecases.save({ id, code }),
     remove: ({ id }) => usecases.remove({ id }),
     enable: ({ id, enabled }) => usecases.setEnabled({ id, enabled }),
-    set: ({ id, key, value }) => {
-      const def = paramOf({ usecases, id, key });
-      const typed = coerce({ type: def.type, options: def.options, value });
-      return usecases.setValue({ id, key, value: typed });
+    set: ({ id, changes }) => {
+      const typed = changes.map(([key, value]) => {
+        const def = paramOf({ usecases, id, key });
+        return {
+          key,
+          value: coerce({ type: def.type, options: def.options, value }),
+        };
+      });
+      typed.forEach(({ key, value }) => usecases.setValue({ id, key, value }));
     },
   };
 }

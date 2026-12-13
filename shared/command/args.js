@@ -23,6 +23,9 @@ const castValue = ({ spec, value }) => {
   const cast = CAST[spec.type] ?? ((v) => v);
   return spec.many ? [].concat(value).map((v) => cast(v)) : cast(value);
 };
+const isPair = (p) =>
+  Array.isArray(p) && p.length === 2 && typeof p[0] === "string";
+const isPairs = (v) => Array.isArray(v) && v.length > 0 && v.every(isPair);
 
 /** Tên tham số thường (không phải generated), theo thứ tự khai báo. */
 const plainKeys = ({ schema = {} }) =>
@@ -74,6 +77,8 @@ const toSchema = (args = {}) =>
   Object.fromEntries(Object.entries(args).map(([k, s]) => [k, toSpec(s)]));
 
 function valueError({ spec, value }) {
+  if (spec.type === "pairs")
+    return isPairs(value) ? null : "phải là mảng cặp [key, value]";
   if (!spec.many) {
     return typeof value === spec.type ? null : `phải là ${spec.type}`;
   }

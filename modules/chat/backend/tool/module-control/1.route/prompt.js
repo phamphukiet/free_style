@@ -6,9 +6,9 @@ const { ACTIONS } = require("../deps");
 
 const RULES = [
   "Reply in ONE of these forms:",
-  "CHAT:<answer> - ordinary conversation (markdown allowed).",
+  "CHAT:<answer> - only for questions or small talk. Never use it when the user asks to add, create, build or change a feature or behavior.",
   "ASK:<question> - you need more information (one short line).",
-  "NONE - no listed module can do what the user wants.",
+  "NONE - the user wants a feature or behavior and no listed module can do it (e.g. 'auto save when the app closes').",
   '["module","action","target"] - a listed module fits (one JSON line).',
   `action is one of: ${ACTIONS.join(", ")}.`,
   'target is the feature the user names, 1-3 keywords (e.g. "theme", "font size"), never the new value.',
@@ -42,7 +42,7 @@ function systemOf({ commands, tabModule, notice }) {
     "Modules:",
     ...moduleLines({ commands: sorted }),
     notice,
-    "Examples: 'Change theme to dark' -> ['setting','set','theme']",
+    "Examples: 'Change theme to dark' -> ['settings','set','theme']",
   ]
     .filter(Boolean)
     .join("\n");

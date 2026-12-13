@@ -62,4 +62,4 @@ function surfaceGuide() {
   ].join("\n");
 }
 
-module.exports = { AUTO_SAVE, SAVE_ON_CLOSE };
+module.exports = { surfaceGuide };

@@ -38,4 +38,5 @@ module.exports = {
     "No existing feature does that. Create an extension for it?",
   cancelled: () => "Cancelled.",
   noMatch: ({ entity }) => `No ${entity} matches that. Which one do you mean?`,
+  instead: ({ def }) => `That did not fit. Try "${def.label}" instead?`,
 };
