@@ -38,12 +38,21 @@ function askPick({ ctx, def, entity, choices }) {
   });
 }
 
-function askOtherwise({ ctx, def, candidates, tried }) {
+function askOtherwise({ ctx, def, choices, candidates }) {
+  const options = choices.map((c, i) =>
+    askOption({ id: `opt:${i}`, label: c.label, value: c.name }),
+  );
   return stash({
     ctx,
     question: text.instead({ def }),
-    options: text.YES_NO,
-    step: { type: "otherwise", def, message: ctx.message, candidates, tried },
+    options: [...options, text.CANCEL],
+    step: {
+      type: "otherwise",
+      module: def.module,
+      options,
+      message: ctx.message,
+      candidates,
+    },
   });
 }
 

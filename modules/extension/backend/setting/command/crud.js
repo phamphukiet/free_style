@@ -42,7 +42,6 @@ module.exports = defineCommands({
       guide: [
         id,
         "code: the COMPLETE updated source in ONE ```js block AFTER the JSON array. Start from the current content above, change only what was asked.",
-        "Reply: the JSON array on the first line, then the ```js block. Never omit the block.",
       ],
     },
     set: {

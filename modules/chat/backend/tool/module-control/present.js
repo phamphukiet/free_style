@@ -13,10 +13,12 @@ const CREATE_OPTIONS = [
 ];
 
 const summarize = (args = {}) => {
-  const parts = Object.entries(args).map(
-    ([key, value]) =>
-      `${key}=${String(value).replace(/\s+/g, " ").slice(0, 40)}`,
-  );
+  const parts = Object.entries(args).map(([key, value]) => {
+    const text = String(value).replace(/\s+/g, " ");
+    return text.length > 40
+      ? `${key}=<${text.length} chars>`
+      : `${key}=${text}`;
+  });
   return parts.length > 0 ? ` (${parts.join(", ")})` : "";
 };
 
@@ -38,5 +40,5 @@ module.exports = {
     "No existing feature does that. Create an extension for it?",
   cancelled: () => "Cancelled.",
   noMatch: ({ entity }) => `No ${entity} matches that. Which one do you mean?`,
-  instead: ({ def }) => `That did not fit. Try "${def.label}" instead?`,
+  instead: ({ def }) => `"${def.label}" did not fit. Pick another way:`,
 };

@@ -125,34 +125,16 @@ OUT ["extension","action","target"]
 
 ### otherwise/ (khi lệnh đã chọn không chạy được)
 Tái sử dụng cho mọi module, không biết tên module/action nào, không cần cờ trên command.
-Cùng khuôn với `fallback/`: một lượt route phụ với prompt riêng.
 
 ```
-TRIGGER  4.guard báo lỗi args (VD set: fill trả null / key không khai báo)
-         → gọi otherwise thay vì báo lỗi thẳng
-
-IN  pool = lệnh CÙNG module với lệnh vừa lỗi
-           trừ chính nó, trừ creator, trừ lệnh đã thử (step.tried)
-    pool rỗng → báo lỗi như cũ (hết đường)
-    system:
-      "<module>.<action>" could not run: <reason>.
-      Pick another action of module "<module>" that can do the request.
-      Reply ONE JSON line: ["<module>","action","target"]  or  NONE
-      Actions:
-        <name>: <label>            (từ pool)
-      Examples: (từ trường example của pool)
-OUT ["module","action","target"] | NONE
-     │
-     ├─ NONE / tên sai (pickRoute retry 1 lần) ─► báo lỗi như cũ
-     └─ cmd ─► hỏi Yes/No: "<label> instead?"   (stash step "otherwise")
-                  ├─ No  ─► Cancelled
-                  └─ Yes ─► 2.resolve ─► 3.fill ─► 4.guard ─► 5.act
-                            (tried += lệnh vừa lỗi: không lặp vô hạn)
+otherwise/  KHÔNG gọi LLM
+  TRIGGER  4.guard báo lỗi args
+  POOL     lệnh cùng module, khác lệnh lỗi, không danger, có arg `generated`
+  pool rỗng → báo lỗi như cũ
+  pool có   → hỏi user bằng nút [mỗi lệnh trong pool theo label] [Cancel]
+              ├─ creator → createExtension
+              └─ khác    → 3.fill (cùng candidates) → 4.guard → 5.act
 ```
-
-- Gọi qua `pickRoute({ build })`, đúng cách `fallback/` đang dùng, nên không viết thêm cơ chế retry.
-- Ngữ nghĩa "khi nào dùng cái nào" nằm ở `label` của command (VD update: "only when no declared parameter fits"), không nằm trong code.
-- Bước xác nhận Yes/No luôn có, vì lệnh thay thế có thể đổi nhiều hơn lệnh gốc (VD sửa code thay vì đổi tham số).
 
 ### 3.fill
 ```

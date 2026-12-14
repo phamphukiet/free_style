@@ -6,6 +6,7 @@ const { getBus, outcomeChat } = require("../deps");
 const { execute } = require("../5.act/execute");
 const { runIt } = require("../5.act/run");
 const { fill } = require("../3.fill/fill");
+const { findCommand } = require("../4.guard/lookup");
 const { askUser } = require("../5.act/ask");
 const { plainChat, createExtension } = require("../5.act/create");
 const text = require("../present");
@@ -53,15 +54,21 @@ async function onPick({ ctx, llm, step }) {
     candidates,
   });}
 
-// "Yes" on the suggestion: fill and run the offered command with the same candidates.
+// A button of the "otherwise" question: run the picked command.
+// Creator: build a new item from the message. Others: fill with the same candidates.
 async function onOtherwise({ ctx, llm, step }) {
-  if (isNo(ctx)) return cancelled();
-  const { def, message, candidates, tried } = step;
+  const picked = step.options.find((o) => o.id === ctx.answer);
+  if (isNo(ctx) || !picked) return cancelled();
+  const { message, candidates, module } = step;
+  const own = { ...ctx, message };
+  const commands = getBus().list();
+  const def = findCommand({ commands, module, action: picked.value });
+  if (!def) return cancelled();
+  if (def.creator) return createExtension({ ctx: own, llm, commands, message });
   const filled = await fill({ def, message, candidates, llm });
   if (filled.kind === "ask")
-    return askUser({ ctx: { ...ctx, message }, question: filled.question });
-  const own = { ...ctx, message };
-  return execute({ ctx: own, llm, def, args: filled.args, candidates, tried });
+    return askUser({ ctx: own, question: filled.question });
+  return execute({ ctx: own, llm, def, args: filled.args, candidates });
 }
 
 const HANDLERS = {

@@ -24,6 +24,14 @@ function candidateBlocks({ candidates }) {
   ]);
 }
 
+const replyRule = ({ specs }) =>
+  Object.values(specs).some((spec) => spec.generated)
+    ? [
+        "Reply: the JSON array on the first line, then one fenced code block per generated variable, in the order listed below.",
+        "The array holds ONLY the variables listed under Variables. Never omit a block.",
+      ]
+    : [];
+
 function variableLine({ key, spec, index, candidates }) {
   const optional = spec.optional ? " (optional)" : "";
   const resolved = candidates.some(
@@ -61,6 +69,7 @@ function systemOf({ def, candidates }) {
     ...candidateBlocks({ candidates }),
     ...detailBlocks({ candidates }),
     `Format: [${keys.map((key) => `<${key}>`).join(", ")}]`,
+    ...replyRule({ specs }),
     ...generatedLines({ specs }),
     ...(def.guide ?? []),
     "Infer every value you can from the message; never ask for something you can choose yourself.",
