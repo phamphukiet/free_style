@@ -1,1 +1,0 @@
-setting/command/guide/

@@ -10,4 +10,4 @@
 - Create file: lập trình file login
 - Create/delete folder: từ file login hãy lập trình thư mục login tuân thủ clear structure uncle Bod
 - update: cập nhật tính năng signin
-- update (lo ngại vấn đề trùng prompt tính năng với settings): đổi theme sang light
+- update (kì vọng cập nhật theme code explorer thay vì đổi theme app): đổi theme sang sáng

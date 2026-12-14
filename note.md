@@ -1,185 +1,151 @@
-# module-control: thiết kế cuối
-## 1. Mục tiêu
+# note: chat/tool/code (flow agent-driven cho tab Explorer)
 
-- Giảm bước trung gian, prompt gọn.
-- Pass toàn bộ `test.md` khi dùng app.
-- Module mới (vd `rule`) chen vào mà không sửa flow.
-- `extension` là lựa chọn cuối (fallback), không xuất hiện ở lượt route thường.
+## 1. Mục tiêu và phạm vi
 
-## 2. Quyết định đã chốt
+- Nhanh: đường chính 1 call LLM, tối đa 2 call/lượt (limiter chỉ cho 4 call/phút/key).
+- Chính xác: agent tự quyết dựa trên tree, app chỉ giữ lớp guard.
+- Mở rộng: thêm tính năng mới = thêm 1 dòng vào bảng OPS, không sửa vòng lặp.
+- Phạm vi: chỉ chạy khi `ctx.module === "explorer"`. Ngoài Explorer, flow module-control cũ giữ nguyên, không bị sửa.
 
-| # | Quyết định |
-|---|---|
-| 1 | Route chỉ có một hình đầu ra: `["module","action","target"]`  |
-| 2 | `target` = tính năng người dùng nhắc (1-3 từ khóa EN). Ví dụ "switch theme to dark" → `["settings","set","theme"]`. |
-| 3 | Bỏ `[target: setting]`, `label`, `aliases` khỏi prompt; ngữ nghĩa nằm ở tên action và ví dụ. |
-| 4 | Prompt route sinh động từ `bus.list()`; mỗi command tự khai 1 ví dụ (`example`). Thêm module = thêm file command, không sửa RULES. |
-| 5 | Bộ action chung, một nguồn duy nhất: `create \| update \| remove \| enable \| set \| read`. `defineCommands` kiểm tên action thuộc bộ này. |
-| 6 | Fallback là lượt route thứ hai với prompt riêng, chỉ xuất hiện lúc fallback; nằm trong folder `fallback/`. |
-| 7 | Ở fallback, agent tự hoàn thiện `["extension", action, target]`, không cố định `create`. |
-| 8 | Fallback được kích hoạt khi: route trả `NONE`, hoặc resolve trả `empty`/`unavailable`. |
-| 9 | Settings và extension tách bạch: mỗi module sở hữu action, handler và dữ liệu riêng. Việc gộp chỉ ở giao diện (`registerSettingsPage`). |
-| 10 | Action của extension: `create`, `update` (chỉ sửa code), `remove` (danger), `enable`, `set` (đổi tham số do ext khai báo). |
-| 11 | `set` của extension ghi qua `usecases.setValue`, không đi qua settings engine; `settings.set` của chat không chạm tham số của ext (một nguồn ghi). |
-| 12 | Với ext: ưu tiên `set` khi danh sách tham số trong candidate phủ yêu cầu; không có tham số phù hợp mới `update` code. |
-| 13 | Bỏ `rescue`, `rescue-ask`, `chooseAction` (+1 call). |
-| 14 | action set nhận mảng giá trị [key, value]
-
-## 3. Sơ đồ tổng
+## 2. Flow tổng quát
 
 ```
-message(EN)
-   │
-   ▼
-┌───────────┐  step + answer   ┌──────────┐
-│ 0.answer  │─────────────────►│  resume  │──► 4.guard ─► 5.act
-└─────┬─────┘                  └──────────┘
-      │ tin mới
-      ▼
-┌───────────┐  CHAT / ASK ─────────────────────────► Outcome
-│ 1.route   │
-│  1 call   │  ["module","action","target"]
-└─────┬─────┘                               NONE
-      ▼                                       │
-┌───────────┐  empty / unavailable            │
-│ 2.resolve │─────────────────────────────────┤
-│  0 call   │                                 ▼
-└─────┬─────┘                         ┌───────────────┐
-      │ ok                            │  FALLBACK     │ route lần 2 (1 call)
-      ▼                               │  fallback/    │ module = extension
-┌───────────┐                         └───────┬───────┘
-│ 3.fill    │◄────────────────────────────────┘
-│  1 call   │   (create: xác nhận Yes/No trước;
-└─────┬─────┘    set/update/remove/enable: quay lại 2.resolve với extension)
-      ▼
-┌───────────┐     ┌───────────┐
-│ 4.guard   │────►│ 5.act     │──► Outcome → ChatReply
-└───────────┘     └───────────┘
+[renderer] send-handler
+   flush buffer dirty (registry.getConfigConsumers)
+   payload += { module }
+        │
+        ▼
+turn.js ── ctx.module === "explorer" ? ── không ──► handleCommand (cũ)
+        │ có
+        ▼
+tool/code
+   0.answer  có step confirm đang chờ?  → resume, 0 call
+   1.tree    đọc workspace, 0 call
+   2.loop    ask → parse → quan sát | ghi        (tối đa MAX_ROUNDS = 2)
+   3.sync    broadcast "editor:fs-changed"
+        │
+        ▼
+[renderer] sidebar reload + reload model đang mở
 ```
 
-## 4. Chi tiết từng bước
-
-### 0.answer (không đổi)
-```
-pending.take(sessionId)
-  step clarify        → ghép message cũ + mới → sang 1
-  step + answer       → resume → 4/5
-  không có            → sang 1
-```
-`resume` bỏ nhánh `rescue`, `action`.
-
-### 1.route, lượt thường
-```
-IN  system:
-  Reply ONE of:
-    CHAT:<answer>                  ordinary conversation
-    ASK:<question>                 need more info
-    NONE                           no listed module can do it
-    ["module","action","target"]   a listed module fits
-  action: one of the shared set (create|update|remove|enable|set|read)
-  target: the feature the user names, 1-3 English keywords
-
-  Modules (active tab first):
-    settings   set
-    rule       set remove                  ← module mới chỉ thêm dòng này
-  Examples (từ trường `example` của từng command):
-    "switch theme to dark"  -> ["settings","set","theme"]
-    "remove the lint rule"  -> ["rule","remove","lint"]
-OUT CHAT: | ASK: | NONE | ["module","action","target"]
-```
-- `extension` và `creator` không xuất hiện ở lượt này.
-- Tên module/action sai → retry 1 lần kèm notice (giữ `pick.js`).
-
-### 2.resolve
-```
-IN  ["module","action","target"]
-     │
-     ▼ entitySearch của module (0 call)
-     ├─ ok ──────────► candidates[] → 3.fill
-     ├─ empty ───────┐
-     ├─ unavailable ─┼──► FALLBACK
-     └─ NONE (từ 1) ─┘
-```
-Chỉ còn hai kết cục: `ok` hoặc fallback.
-
-### fallback/ (chỉ lúc fallback)
-```
-IN  system:
-  No built-in module can do this. Use extension. Reply ONE line:
-    ["extension","action","target"]
-  action: create | update | remove | enable | set
-  Existing extensions: auto-save, theme-pack, ...   (tên ngắn, tối đa ~20)
-  Rules:
-    target names an existing extension -> set | update | remove | enable
-    prefer set when its listed parameters cover the request; else update (code)
-    otherwise create, target = a short title you choose
-  Examples:
-    "turn off auto save"        -> ["extension","enable","auto-save"]
-    "change auto save to 5 min" -> ["extension","set","auto-save"]
-    "add a theme color picker"  -> ["extension","create","theme-color-picker"]
-OUT ["extension","action","target"]
-```
-- `create` → hỏi xác nhận "Create an extension?" (Yes/No) → fill → run.
-- Các action còn lại → `2.resolve` với module = extension → 3 → 5.
-- Fallback đọc module có cờ `fallback: true` trong command, không gọi cứng tên `extension`.
-
-### otherwise/ (khi lệnh đã chọn không chạy được)
-Tái sử dụng cho mọi module, không biết tên module/action nào, không cần cờ trên command.
+## 3. Flow chi tiết
 
 ```
-otherwise/  KHÔNG gọi LLM
-  TRIGGER  4.guard báo lỗi args
-  POOL     lệnh cùng module, khác lệnh lỗi, không danger, có arg `generated`
-  pool rỗng → báo lỗi như cũ
-  pool có   → hỏi user bằng nút [mỗi lệnh trong pool theo label] [Cancel]
-              ├─ creator → createExtension
-              └─ khác    → 3.fill (cùng candidates) → 4.guard → 5.act
+workspace chưa mở?  → trả "hãy mở thư mục trước", 0 call
+
+round = 1
+LOOP:
+  ask     prompt(tree + focus + OPS + rules + kết quả read trước đó)   1 call
+  parse   reply → actions[]  (giữ đúng thứ tự agent viết)
+  │
+  ├─ chỉ có CHAT / ASK
+  │     CHAT → trả nội dung, dừng
+  │     ASK  → lưu step "clarify", lượt sau gộp message (như flow cũ)
+  │
+  ├─ không đọc được action nào → báo "không đọc được kế hoạch", không ghi gì
+  │
+  ├─ có action quan sát (read)                        [ưu tiên cao nhất]
+  │     chạy toàn bộ read trong batch
+  │     action ghi cùng batch → bỏ qua, ghi chú "chưa thấy nội dung"
+  │     round < MAX_ROUNDS → nối kết quả vào message, round++, LOOP
+  │     round = MAX_ROUNDS → dừng, báo "cần thêm bước đọc"
+  │
+  └─ chỉ có action ghi
+        guard cả batch (mô phỏng trạng thái, atomic)       0 call
+        sai một op → hủy cả batch, báo lý do
+        có op danger (remove) → lưu step "confirm" + hiện kế hoạch, Yes/No
+        không có → chạy tuần tự → báo kết quả từng op
 ```
 
-### 3.fill
-```
-IN  "n. key: type - note" + Candidates + detail(code ≤4000) + Format + guide[]
-OUT [v1,v2,...]  (+ ```js ...``` cho biến generated)  |  ASK:<q>
-    → args { id | name | code | key | value | enabled }
-```
-Giữ nguyên. `castValue` ép boolean (`true/false/on/off/yes/no/1/0`).
+Vòng cuối (round = MAX_ROUNDS) báo trong prompt: "đây là lượt cuối, chỉ được ghi hoặc trả lời, không đọc thêm".
 
-### 4.guard / 5.act
-```
-4.guard  argsError + id ∈ candidates + value ∈ options
-5.act    danger → confirm Yes/No · giá trị ngoài options → askChoice
-         còn lại → bus.run(module, action, args) → Outcome
-```
+## 4. Format phản hồi: nhiều action trong một lần
 
-## 5. Ngữ nghĩa action theo module
+Quy ước: dòng bắt đầu bằng `@<op>` ở ngoài khối fenced là header của một action. Nội dung code nằm trong khối fenced ngay sau header, không đi qua JSON nên không lỗi escape.
 
-```
-settings  : set                               đổi giá trị 1 setting của app
-extension : create | update | remove | enable | set
-              set    = đổi tham số do ext tự khai báo → usecases.setValue
-              update = sửa code, chỉ khi không có tham số phù hợp
+````
+@read src/login.js src/auth/token.js
+
+@create src/auth/session.js
+```js
+...code...
 ```
 
-Quyết định `set` / `update` cho extension:
-```
-candidate extension mang: detail(code) + danh sách tham số
-  tham số khớp yêu cầu ─► set
-  không khớp           ─► update (fill sinh khối ```js)
+@update src/login.js
+```js
+...toàn bộ file mới...
 ```
 
-## 7. Chống hard code
+@remove src/old-login.js
+````
 
-| Chỗ hiện hard code | Thay bằng |
-|---|---|
-| Câu ngoại lệ "settings.set only…", "extension…" trong RULES | Xóa; ngữ nghĩa ở tên action + ví dụ |
-| Ví dụ route trong prompt | Mỗi command khai `example`, prompt gom từ `bus.list()` |
-| Tên `extension` trong `creatorOf`/fallback | Cờ `fallback: true` trên command |
-| Tập action rải rác | `shared/command/actions.js` |
-| Chuỗi người dùng | Gom ở `present.js` (EN) |
+Quy tắc parse:
 
-## 9. Giao diện (không đụng backend)
+- Mỗi header là một action. Thứ tự trong reply là thứ tự thực thi.
+- `shape: paths` (read, remove): nhiều path trên một dòng hoặc nhiều dòng, cách nhau bằng khoảng trắng. Đường dẫn có khoảng trắng phải bọc `"..."`.
+- `shape: pairs` (create, update): một header = một path, kèm đúng một khối fenced. Nhiều file = nhiều header. Thiếu khối fenced thì op đó lỗi.
+- Văn bản ngoài header và fence bị bỏ qua, nên agent lỡ giải thích thêm cũng không hỏng.
+- `CHAT:` và `ASK:` loại trừ với action. Có action thì bỏ qua CHAT/ASK. Cần lời nhắn thì để agent viết văn bản ngoài, app tự báo kết quả.
+- Khối fenced dùng độ dài rào đủ lớn: file chứa ``` bên trong (như markdown) dùng rào 4 backtick, parser đã hỗ trợ độ dài rào.
+
+## 5. Bảng OPS (điểm mở rộng duy nhất)
+
+| Op | kind | shape | danger | Ghi chú |
+|---|---|---|---|---|
+| read | observe | paths | không | cắt theo ngân sách ký tự, đánh dấu truncated |
+| create | write | pairs | không | không ghi đè, trùng thì đổi `login(1).js` và báo |
+| update | write | pairs | không | ghi lại cả file, file phải tồn tại và đã được read |
+| remove | write | paths | có | luôn qua confirm Yes/No |
+
+Mỗi entry gồm `check` (kiểm trước), `run` (thực thi), `describe` (chuỗi kết quả). Prompt, parser, guard và confirm đều sinh từ bảng này.
+
+Thêm tính năng mới (không đổi vòng lặp): `patch` (SEARCH/REPLACE), `move`, `list` (đọc thư mục), `search`, `run_command`. Chỉ thêm 1 entry.
+
+## 6. Guard (thuần code, không phụ thuộc agent)
 
 ```
-Settings sidebar:  Appearance | Syntax | ─── | Extension
-                   (nhóm của settings)        (registerSettingsPage, đã có)
+path     nằm trong workspace; chặn .. , .vibe , .git , node_modules , root
+create   thư mục cha hợp lệ (tự tạo cha nếu chưa có, trong workspace)
+update   file tồn tại và đã được read trong lượt này hoặc đã có trong batch;
+         file bị truncated khi read thì từ chối ghi
+remove   tồn tại, không phải root
+batch    tối đa N op và M ký tự; sai một op thì không ghi gì
+```
+
+Guard chạy trên trạng thái mô phỏng: `create a` rồi `update a` trong cùng batch là hợp lệ, `remove a` rồi `update a` là lỗi.
+Lỗi runtime giữa chừng (đĩa đầy, bị khóa file): dừng tại op lỗi, báo op đã xong và op chưa chạy. v1 không rollback.
+
+## 7. Quyết định quan trọng
+
+| # | Quyết định | Lý do | Đánh đổi |
+|---|---|---|---|
+| D1 | Tách `tool/code/`, gate bằng `ctx.module === "explorer"` | flow cũ tốn 2 call/lượt, bảo trì test cũ mất công | ở Explorer không còn nói được "đổi theme app"; "đổi theme sang sáng" là sửa file CSS của project |
+| D2 | Bỏ route, resolve, gather. Agent nhìn tree và tự quyết | giảm call và code, tránh search từ khóa sai | prompt phình khi tree lớn, cần giới hạn |
+| D3 | Không dùng JSON cho nội dung code | LLM hay sai escape khi nhét code vào chuỗi | cần parser header + fence riêng |
+| D4 | Nhiều action trong một reply | gộp "tạo thư mục mới + xóa file cũ" thành 1 lượt, không cần action `move` | cần guard mô phỏng trạng thái |
+| D5 | Observe ưu tiên, write cùng batch bị bỏ | chặn ghi mù khi agent chưa thấy nội dung | agent phải phát lại write ở vòng sau |
+| D6 | Trần cứng 2 vòng | không chạm giới hạn 4 call/phút | tác vụ cần đọc 2 lần thì phải tách lượt |
+| D7 | `update` ghi cả file ở v1 | đơn giản, chắc, đủ pass test.md | tốn token; file lớn bị từ chối. `patch` để v2 |
+| D8 | Guard là lớp an toàn duy nhất, atomic trước khi ghi | agent tự quyết nên không tin đường dẫn nó sinh ra | phải tự viết path guard (module-control guard entity không dùng được) |
+| D9 | Dùng lại `pending`, `outcome*`, `limiter`, `log`, `llm.ask` | ưu tiên dùng sẵn có | phụ thuộc hình dạng step hiện tại (`confirm`) |
+| D10 | Remove luôn confirm, hiện cả kế hoạch | thao tác không hoàn tác | thêm 1 bước bấm |
+
+## 8. Map test.md
+
+```
+Create file: lập trình file login
+   @create src/login.js                                      1 call
+
+Create/delete folder: từ file login lập trình thư mục login (clean structure)
+   vòng 1: @read login.js
+   vòng 2: @create login/... (nhiều file) [+ @remove login.js nếu được yêu cầu xóa]
+   remove → confirm Yes/No                                   2 call
+
+update: cập nhật tính năng signin
+   vòng 1: @read (file agent chọn từ tree)
+   vòng 2: @update                                           2 call
+
+update (theme): đổi theme sang sáng
+   kỳ vọng: sửa theme CSS/code trong project explorer, không đổi theme app
+   vòng 1: @read css/theme    vòng 2: @update                2 call
 ```
