@@ -1,4 +1,5 @@
-import "../monaco/save.js"; // side-effect: đăng ký config consumer
+import "../monaco/save.js";
+import "../monaco/fs-sync.js";
 export { mountEditor } from "@shared/renderer/monaco/create.js";export {
   acquireModel,
   releaseModel,

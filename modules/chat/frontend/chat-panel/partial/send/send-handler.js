@@ -2,6 +2,7 @@
 import { handleNewSession } from "../session/session-handler.js";
 import { createLog } from "@shared/log/log_renderer.js";
 import { startTimer, stopTimer } from "./elapsed-timer.js";
+import { registry } from "@modules/registry.js";
 
 const log = createLog({ module: "chat", file: "send-handler.js" });
 function toast(message) {
@@ -11,9 +12,11 @@ function toast(message) {
 }
 
 function callSend(host, message, sessionId, answer) {
+  registry.getConfigConsumers().forEach((save) => save());
   const [providerId, keyId] = host.selectedKeyRef.split(":");
   return window.api.chat.send({
     message,
+    module: host.tabId,
     sessionId,
     answer: answer?.id ?? null,
     agentId: host.selectedAgentId || null,

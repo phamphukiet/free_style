@@ -44,3 +44,12 @@ export function applyModelOptions(options) {
 }
 
 export const forEachEntry = (fn) => entries.forEach(fn);
+
+export async function reloadModel(path) {
+  const entry = entries.get(path);
+  if (!entry || entry.dirty) return; // never overwrite unsaved edits
+  const text = await readFile(path);
+  if (text === entry.model.getValue()) return;
+  entry.model.setValue(text);
+  entry.dirty = false; // setValue fired onDidChangeContent
+}

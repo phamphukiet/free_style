@@ -2,11 +2,16 @@ import { LitElement, unsafeCSS } from "lit";
 import { treeItemTemplate } from "./tree-item.template.js";
 import styles from "./tree-item.css?inline";
 import {
-  createFile, createFolder, renamePath, deletePath,
-  getParentPath, movePath, copyPath, normalize,
+  createFile,
+  createFolder,
+  renamePath,
+  deletePath,
+  getParentPath,
+  movePath,
+  copyPath,
+  normalize,
 } from "../fs-actions.js";
 import { setClipboard, getClipboard, clearClipboard } from "../clipboard.js";
-
 
 class TreeItemElement extends LitElement {
   static styles = unsafeCSS(styles);
@@ -44,6 +49,7 @@ class TreeItemElement extends LitElement {
       "ed:clipboard-changed",
       this.handleClipboardChanged,
     );
+    window.addEventListener("ed:fs-changed", this.handleFsChanged);
   }
 
   disconnectedCallback() {
@@ -52,6 +58,7 @@ class TreeItemElement extends LitElement {
       "ed:start-create",
       this.handleExternalStartCreate,
     );
+    window.removeEventListener("ed:fs-changed", this.handleFsChanged);
     window.removeEventListener(
       "ed:clipboard-changed",
       this.handleClipboardChanged,
@@ -66,6 +73,10 @@ class TreeItemElement extends LitElement {
 
   handleExternalStartCreate = (e) => {
     if (e.detail.targetPath === this.path) this.startCreate(e.detail.type);
+  };
+
+  handleFsChanged = () => {
+    if (this.expanded) this.loadChildren().catch(() => {});
   };
 
   async loadChildren() {

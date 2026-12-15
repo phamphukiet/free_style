@@ -45,6 +45,7 @@ class ModuleSidebarElement extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
+    window.addEventListener("ed:fs-changed", this.handleFsChanged);
     window.addEventListener("workbench:folder-opened", this.handleFolderOpened);
     this.addEventListener("ed:tree-refresh", this.handleTreeRefresh);
     this.addEventListener("ed:contextmenu", this.handleTreeContextMenu);
@@ -60,10 +61,16 @@ class ModuleSidebarElement extends LitElement {
       "workbench:folder-opened",
       this.handleFolderOpened,
     );
+    window.removeEventListener("ed:fs-changed", this.handleFsChanged);
     this.removeEventListener("ed:tree-refresh", this.handleTreeRefresh);
     this.removeEventListener("ed:contextmenu", this.handleTreeContextMenu);
     super.disconnectedCallback();
   }
+
+  handleFsChanged = async () => {
+    if (!this.folderPath) return;
+    this.items = await window.api.fs.readDirectory(this.folderPath);
+  };
 
   handleTreeRefresh = async (e) => {
     if (normalize(e.detail.parentPath) === normalize(this.folderPath)) {

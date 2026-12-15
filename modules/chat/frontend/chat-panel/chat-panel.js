@@ -68,6 +68,7 @@ class ChatPanelElement extends LitElement {
       "workbench:credentials-changed",
       this._onCredChanged,
     );
+    window.addEventListener("workbench:sidebar-tab", this._onTab);
     window.addEventListener("agents:changed", this._onAgentsChanged);
     window.addEventListener("chat:sessions-changed", this._onSessionsChanged);
   }
@@ -81,6 +82,7 @@ class ChatPanelElement extends LitElement {
       "workbench:credentials-changed",
       this._onCredChanged,
     );
+    window.removeEventListener("workbench:sidebar-tab", this._onTab);
     window.removeEventListener("agents:changed", this._onAgentsChanged);
     stopTimer(this);
     super.disconnectedCallback();
@@ -89,6 +91,9 @@ class ChatPanelElement extends LitElement {
   _onCredChanged = () => keyLoader.loadKeys(this);
   _onAgentsChanged = () => agentLoader.loadAgents(this);
   _onSessionsChanged = () => sessionHandler.loadSessions(this);
+  _onTab = (e) => {
+    this.tabId = e.detail.tabId;
+  };
 
   async init() {
     await Promise.all([

@@ -186,35 +186,6 @@ function getExposedApi() {
       save: (agent, ctx) => ipcRenderer.invoke("agent:save", agent, ctx),
       delete: (id) => ipcRenderer.invoke("agent:delete", id),
     },
-    skill: {
-      platformsList: () => ipcRenderer.invoke("skill:platforms-list"),
-      platformTest: (endpoint) =>
-        ipcRenderer.invoke("skill:platform-test", endpoint),
-      platformSave: (platform) =>
-        ipcRenderer.invoke("skill:platform-save", platform),
-      search: (query, sortBy, platformId) =>
-        ipcRenderer.invoke("skill:search", query, sortBy, platformId),
-      catalogGet: (id) => ipcRenderer.invoke("skill:catalog-get", id),
-      catalogUpsert: (skill) =>
-        ipcRenderer.invoke("skill:catalog-upsert", skill),
-      catalogDelete: (id) => ipcRenderer.invoke("skill:catalog-delete", id),
-      assignAgents: (id, agentIds) =>
-        ipcRenderer.invoke("skill:assign-agents", id, agentIds),
-      listByAgent: (agentId) =>
-        ipcRenderer.invoke("skill:list-by-agent", agentId),
-      install: (skill, answers) =>
-        ipcRenderer.invoke("skill:install", skill, answers),
-      uninstall: (skillId) => ipcRenderer.invoke("skill:uninstall", skillId),
-      listInstalled: () => ipcRenderer.invoke("skill:list-installed"),
-      togglePin: (id) => ipcRenderer.invoke("skill:toggle-pin", id),
-      syncPinned: () => ipcRenderer.invoke("skill:sync-pinned"),
-      listPinned: () => ipcRenderer.invoke("skill:list-pinned"),
-      addFromLink: (url) => ipcRenderer.invoke("skill:add-from-link", url),
-      listProject: () => ipcRenderer.invoke("skill:list-project"),
-      addPlatform: (input) => ipcRenderer.invoke("skill:add-platform", input),
-      platformRename: (id, name) =>
-        ipcRenderer.invoke("skill:platform-rename", id, name),
-    },
     system: {
       openExternal: (url) => ipcRenderer.invoke("system:open-external", url),
     },
@@ -258,6 +229,13 @@ function getExposedApi() {
     },
     modules: {
       active: () => ipcRenderer.invoke(channels.MODULES_ACTIVE),
+    },
+    editor: {
+      onFsChanged: (callback) => {
+        const listener = (event, detail) => callback(detail);
+        ipcRenderer.on("editor:fs-changed", listener);
+        return () => ipcRenderer.removeListener("editor:fs-changed", listener);
+      },
     },
     assets: {
       pick: invokeAssets("pick"),
