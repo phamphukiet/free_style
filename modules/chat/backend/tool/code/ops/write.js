@@ -33,6 +33,7 @@ const create = {
   apply: ({ item, sim }) => {
     item.final = uniqueFull({ full: item.full, sim });
     sim.set({ full: item.final, exists: true });
+    sim.setText({ full: item.final, text: item.content });
   },
   run: ({ item, env }) => {
     fs.mkdirSync(path.dirname(item.final), { recursive: true });
@@ -51,7 +52,10 @@ const update = {
   usage: "<path>  (+ fenced block)",
   doc: "replace an existing, fully read file with the COMPLETE new content.",
   check: ({ item, sim }) => needBlock(item) ?? updatable({ item, sim }),
-  apply: ({ item, sim }) => sim.set({ full: item.full, exists: true }),
+  apply: ({ item, sim }) => {
+    sim.set({ full: item.full, exists: true });
+    sim.setText({ full: item.full, text: item.content });
+  },
   run: ({ item }) => {
     fs.writeFileSync(item.full, item.content, "utf-8");
     return `Updated ${item.rel}`;

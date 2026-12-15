@@ -29,8 +29,15 @@ async function handleCode({ ctx, llm }) {
   if (step?.type === "code-confirm" && ctx.answer)
     return resume({ ctx, step, root });
   const clarified = step?.type === "clarify";
-  const message = clarified ? `${step.message}\n${ctx.message}` : ctx.message;
-  return runFlow({ ctx: { ...ctx, message }, llm, root });
+  const message = clarified
+    ? `${step.message}\nUser answered: ${ctx.message}`
+    : ctx.message;
+  return runFlow({
+    ctx: { ...ctx, message },
+    llm,
+    root,
+    asks: clarified ? (step.asks ?? 1) : 0,
+  });
 }
 
 module.exports = { handleCode, accepts, MODULE_ID };

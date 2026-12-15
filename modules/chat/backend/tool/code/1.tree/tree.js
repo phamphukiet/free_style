@@ -53,7 +53,7 @@ function buildTree({
   maxDepth = MAX_DEPTH,
   ignore = IGNORE,
 }) {
-  const head = `${path.basename(root)}/`;
+  const head = "./";
   for (let limit = maxDepth; limit >= 1; limit--) {
     const body = render({ dir: root, depth: 1, limit: limit + 1, ignore }).join(
       "\n",

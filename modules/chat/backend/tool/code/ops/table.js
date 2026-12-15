@@ -5,8 +5,9 @@
 
 const observe = require("./observe");
 const write = require("./write");
+const patchOps = require("./patch");
 
-const table = { ...observe, ...write };
+const table = { ...observe, ...write, ...patchOps };
 
 const opOf = (name) => (Object.hasOwn(table, name) ? table[name] : null);
 const shapeOf = (name) => opOf(name)?.shape ?? null;
