@@ -12,23 +12,25 @@ const MAKERS = {
 const unfence = (text) =>
   text.replace(/^```[\w-]*\s*/, "").replace(/\s*```$/, "");
 
-function parseList(text) {
+const toDoubleQuotes = (text) => text.replace(/'([^'\\]*)'/g, '"$1"');
+
+const readJson = (text) => {
   try {
-    const list = JSON.parse(text);
-    const ok =
-      Array.isArray(list) &&
-      list.length >= 2 &&
-      list.every((x) => typeof x === "string");
-    return ok
-      ? routeCommand({
-          module: list[0],
-          action: list[1],
-          target: list[2] ?? "",
-        })
-      : null;
+    return JSON.parse(text);
   } catch {
     return null;
   }
+};
+
+function parseList(text) {
+  const list = readJson(text) ?? readJson(toDoubleQuotes(text));
+  const ok =
+    Array.isArray(list) &&
+    list.length >= 2 &&
+    list.every((x) => typeof x === "string");
+  return ok
+    ? routeCommand({ module: list[0], action: list[1], target: list[2] ?? "" })
+    : null;
 }
 
 function parseReply(raw) {
