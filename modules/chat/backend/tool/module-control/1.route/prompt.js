@@ -6,8 +6,8 @@ const { ACTIONS } = require("../deps");
 
 const RULES = [
   "Reply in ONE of these forms:",
-  "CHAT:<answer> - only for questions or small talk. Never use it when the user asks to add, create, build or change a feature or behavior.",
-  "ASK:<question> - you need more information (one short line).",
+  "CHAT: followed by your answer - only for questions or small talk. Never use it when the user asks to add, create, build or change a feature or behavior.",
+  "ASK: followed by one short question - you need more information.",
   "NONE - the user wants a feature or behavior and no listed module can do it (e.g. 'auto save when the app closes').",
   '["module","action","target"] - a listed module fits (one JSON line).',
   `action is one of: ${ACTIONS.join(", ")}.`,
@@ -17,11 +17,13 @@ const RULES = [
 
 function moduleLines({ commands }) {
   const byModule = new Map();
-  commands.forEach((def) =>
-    byModule.set(def.module, [...(byModule.get(def.module) ?? []), def.name]),
-  );
+  commands.forEach((def) => {
+    const row = byModule.get(def.module) ?? { names: [], about: def.about };
+    byModule.set(def.module, { ...row, names: [...row.names, def.name] });
+  });
   return [...byModule].map(
-    ([module, names]) => `${module}: ${names.join(" ")}`,
+    ([module, { names, about }]) =>
+      `${module}${about ? ` (${about})` : ""}: ${names.join(" ")}`,
   );
 }
 

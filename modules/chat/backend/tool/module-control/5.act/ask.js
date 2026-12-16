@@ -12,7 +12,14 @@ function stash({ ctx, step, question, options }) {
 }
 
 const askUser = ({ ctx, question }) =>
-  stash({ ctx, question, step: { type: "clarify", message: ctx.message } });
+  stash({
+    ctx,
+    question,
+    step: {
+      type: "clarify",
+      message: `${ctx.message}\nAgent asked: ${question}`,
+    },
+  });
 
 function askChoice({ ctx, def, args, candidates, choice }) {
   const options = choice.options.map((o, i) =>

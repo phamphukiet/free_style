@@ -104,7 +104,7 @@ async function start({ ctx, llm }) {
 async function dispatch({ ctx, llm }) {
   const step = pending.take({ sessionId: ctx.sessionId });
   if (step?.type === "clarify") {
-    const message = `${step.message}\n${ctx.message}`;
+    const message = `${step.message}\nUser answered: ${ctx.message}`;
     return start({ ctx: { ...ctx, message }, llm });
   }
   if (step && ctx.answer) return resume({ ctx, llm, step });

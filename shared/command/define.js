@@ -18,7 +18,7 @@ function assertAction({ module, name }) {
   );
 }
 
-function defineCommands({ module, commands }) {
+function defineCommands({ module, about, commands }) {
   return Object.fromEntries(
     Object.entries(commands).map(([name, def]) => {
       assertAction({ module, name });
@@ -26,6 +26,7 @@ function defineCommands({ module, commands }) {
         name,
         {
           runIn: "main",
+          about,
           ...def,
           run: (args) => runHandler({ module, name, args }),
         },

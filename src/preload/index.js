@@ -247,6 +247,13 @@ function getExposedApi() {
       emit: (payload) => ipcRenderer.invoke("contrib:emit", payload),
       run: (payload) => ipcRenderer.invoke("contrib:run", payload),
     },
+    command: {
+      onDone: (callback) => {
+        const listener = (event, detail) => callback(detail);
+        ipcRenderer.on("command:done", listener);
+        return () => ipcRenderer.removeListener("command:done", listener);
+      },
+    },
   };
 }
 

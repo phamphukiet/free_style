@@ -7,6 +7,8 @@ const id = "id: the key candidate; never ask the user for it.";
 
 module.exports = defineCommands({
   module: "api",
+  about: "API keys of AI providers such as Gemini, ChatGPT,...",
+
   commands: {
     create: {
       label: "Add an API key",

@@ -5,6 +5,7 @@
 const COMMAND_CHANNEL = "extension:command";
 const { argsError } = require("./args.js");
 
+const COMMAND_DONE_CHANNEL = "command:done";
 // Dạng lệnh mà chat (matcher, handle-command) đọc: module, name, label, aliases, runIn, danger, args.
 function describe({ moduleId, name, def }) {
   return {
@@ -19,6 +20,7 @@ function describe({ moduleId, name, def }) {
     guide: def.guide,
     example: def.example,
     fallback: Boolean(def.fallback),
+    about: def.about ?? "",
   };
 }
 
@@ -33,7 +35,7 @@ function createCommandBus({ scan, send }) {
   let table = null;
   const dynamic = new Map(); // moduleId -> defs (extensions)
   const getTable = () => (table ??= scan());
-const allDefs = () => ({ ...Object.fromEntries(dynamic), ...getTable() });
+  const allDefs = () => ({ ...Object.fromEntries(dynamic), ...getTable() });
 
   return {
     publish: ({ module: moduleId, defs }) => {
@@ -54,8 +56,14 @@ const allDefs = () => ({ ...Object.fromEntries(dynamic), ...getTable() });
       if (!def) throw new Error(`Lệnh "${moduleId}.${name}" không tồn tại`);
       const bad = argsError({ schema: def.args, args });
       if (bad) throw new Error(`Lệnh "${moduleId}.${name}": ${bad}`);
-      if (def.runIn === "main" && typeof def.run === "function")
-        return def.run(args);
+      if (def.runIn === "main" && typeof def.run === "function") {
+        const result = await def.run(args);
+        send({
+          channel: COMMAND_DONE_CHANNEL,
+          payload: { module: moduleId, name },
+        });
+        return result;
+      }
       send({
         channel: COMMAND_CHANNEL,
         payload: { module: moduleId, name, args },
