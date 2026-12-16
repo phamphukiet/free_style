@@ -3,6 +3,11 @@
 // thêm 1 dòng require ở đây — KHÔNG đụng ipc.js, KHÔNG đụng provider-factory.js.
 const fs = require("fs");
 const path = require("path");
+const {
+  registerCapability,
+} = require("../../../shared/core/capability-registry.js");
+const { listKeys } = require("../../../src/main/ipc/credentials/keys");
+const { exposeApi } = require("./tool/module-control");
 
 function register() {
   const keyDir = path.resolve(__dirname, "../key");
@@ -21,6 +26,12 @@ function register() {
       console.error(`[api/backend] Provider "${name}" register() LỖI:`, e);
     }
   }
+    registerCapability({
+      id: "keys",
+      kind: "service",
+      api: { list: listKeys },
+    });
+    exposeApi();
 }
 
 module.exports = { register };

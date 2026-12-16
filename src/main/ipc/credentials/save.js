@@ -45,4 +45,4 @@ function registerSaveHandler() {
   });
 }
 
-module.exports = { registerSaveHandler };
+module.exports = { registerSaveHandler, normalizeToKeysFormat };
