@@ -50,6 +50,7 @@ export function paneTemplate(host, emptyTagName) {
                   class="editor-tab ${file.path === host.activePath
                     ? "active"
                     : ""}"
+                  part="tab"
                   @click=${() => host.handleSelectTab(file.path)}
                 >
                   <span class="tab-label">${file.name}</span>
@@ -79,6 +80,7 @@ export function paneTemplate(host, emptyTagName) {
       class="pane-root ${host.isActive ? "pane-active" : ""}"
       @mousedown=${() => host.handleFocus()}
     >
+      <contrib-scope host="workbench-editor-pane"></contrib-scope>
       ${toolbar(host)} ${body}
     </div>
   `;

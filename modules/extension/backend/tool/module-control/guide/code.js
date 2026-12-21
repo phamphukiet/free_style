@@ -17,6 +17,7 @@ const SYNTAX = [
   "Declare every tunable value under settings. A value the user states becomes the DEFAULT.",
   "Do not add an enabled setting: the extension switch already does that.",
   "If the request needs a part, slot, variable or event that is not listed, reply ASK: saying what is missing. Never invent names.",
+  "pack.styles may only use a module, part and var listed below; if none is listed, omit pack.",
 ].join(" ");
 
 /** Lazy: the catalog and bus must exist before this is read. */

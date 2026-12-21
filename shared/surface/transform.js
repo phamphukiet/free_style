@@ -43,7 +43,7 @@ function assetText({ name, value, resolveAsset }) {
   return `url("${source}")`;
 }
 
-const VAR_TEXT = { asset: assetText, number: numberText };
+const VAR_TEXT = { asset: assetText, number: numberText, string: plainText };
 
 function varText({ name, spec, value, resolveAsset }) {
   const make = own({ object: VAR_TEXT, key: spec.type });

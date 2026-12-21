@@ -7,7 +7,15 @@ export function dashboardTemplate(host) {
 
   return html`
     <div class="provider-dashboard">
-      <div class="dashboard-title">Providers</div>
+      <div class="dashboard-header">
+        <div class="dashboard-title">Providers</div>
+        <button
+          class="add-custom-key-btn"
+          @click=${() => host.handleAddCustomKey()}
+        >
+          + Add Custom API Key
+        </button>
+      </div>
       
       ${groups.map(
         (group) => html`

@@ -16,12 +16,35 @@
   margin: 0 auto;
 }
 
+.dashboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 32px;
+  gap: 16px;
+}
+
 .dashboard-title {
   font-size: 24px;
   font-weight: 600;
   color: var(--pv-editor-group-title, var(--text-primary, #ffffff));
-  margin-bottom: 32px;
   letter-spacing: -0.5px;
+}
+
+.add-custom-key-btn {
+  padding: 8px 16px;
+  border-radius: 6px;
+  border: none;
+  background: #007acc;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.add-custom-key-btn:hover {
+  background: #0066ad;
 }
 
 .provider-group {

@@ -32,9 +32,11 @@ function skeletons({ catalog }) {
   for (const [module, surface] of Object.entries(catalog)) {
     const [part] = keys(surface.parts);
     const [slot] = keys(surface.slots);
+    const [first] = keys(surface.vars);
+    const value = first ? `var(${first})` : "<value>";
     if (part)
       out.push(
-        `styles item: ${JSON.stringify({ module, part, state: "hover", css: { "background-color": "<value>" } })}`,
+        `styles item: ${JSON.stringify({ module, part, state: "hover", css: { "background-color": value } })}`,
       );
     if (slot)
       out.push(

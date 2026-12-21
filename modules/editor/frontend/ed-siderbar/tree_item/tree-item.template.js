@@ -81,10 +81,12 @@ export function treeItemTemplate(host) {
   }
 
   return html`
+    <contrib-scope host="ed-tree-item"></contrib-scope>
     <div
-      class="tree-row ${
-        host.path === host.selectedPath ? "selected" : ""
-      } ${host.dragOver ? "drag-over" : ""}" ${host.isCut ? "cut" : ""}"
+      part="tree-row"
+      class="tree-row ${host.path === host.selectedPath
+        ? "selected"
+        : ""} ${host.dragOver ? "drag-over" : ""} ${host.isCut ? "cut" : ""}"
       style="padding-left:${indent}px"
       draggable="true"
       @dragstart=${(e) => host.handleDragStart(e)}

@@ -135,6 +135,12 @@ function getExposedApi() {
         ipcRenderer.invoke(`api:create-key:${providerId}`),
       validateKey: (providerId, keyData) =>
         ipcRenderer.invoke(`api:validate-key:${providerId}`, keyData),
+      detectKey: (value, baseUrl = "") =>
+        ipcRenderer.invoke("api:detect-key", { value, baseUrl }),
+      listCustomProviders: () =>
+        ipcRenderer.invoke("api:list-custom-providers"),
+      saveCustomProvider: (provider) =>
+        ipcRenderer.invoke("api:save-custom-provider", provider),
       listModels: (providerId, apiKey) =>
         ipcRenderer.invoke(`api:list-models:${providerId}`, apiKey),
       getFileLimit: (providerId) =>
