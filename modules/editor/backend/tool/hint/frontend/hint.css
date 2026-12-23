@@ -1,0 +1,7 @@
+/* hint.css */
+/* Red highlight for unused variables and hint diagnostics. */
+
+.hint-unused-red {
+  background-color: rgba(244, 71, 71, 0.22);
+  border-bottom: 1.5px wavy #f44747;
+}

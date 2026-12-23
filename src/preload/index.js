@@ -246,6 +246,11 @@ function getExposedApi() {
     autoComplete: {
       run: (payload) => ipcRenderer.invoke("auto-complete:run", payload),
     },
+    hint: {
+      analyze: (payload) => ipcRenderer.invoke("hint:analyze", payload),
+      suggest: (payload) => ipcRenderer.invoke("hint:suggest", payload),
+      snapshot: (payload) => ipcRenderer.invoke("hint:snapshot", payload),
+    },
     assets: {
       pick: invokeAssets("pick"),
       addUrl: invokeAssets("addUrl"),

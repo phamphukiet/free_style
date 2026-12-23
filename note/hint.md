@@ -1,67 +1,105 @@
-Thiết kế tính năng gợi ý code và bắt lỗi (hint)
-Bản thiết kế v1 · 23/12/2026
-1. Mô tả tính năng
-Editor tự bắt lỗi và gợi ý sửa giống VS Code. Phân tích chạy tại máy, không gọi agent khi đang gõ.
-Nhóm	Tính năng	Hiển thị
-Bắt lỗi	Lỗi cú pháp, gõ sai từ khóa, tên chưa khai báo, biến không dùng	Gạch và bôi đỏ, bóng đèn sửa nhanh
-Gợi ý biến	Biến trả về, biến cần khai báo	Chữ mờ, Tab để nhận
-Sau khi sửa hàm	Cập nhật return, lời gọi hàm, async	Bóng đèn sửa nhanh
-Hỏi AI	Khi không có luật nào sửa được	Người dùng bấm mới gọi
-Ví dụ (Python):
+# Code Hinting and Error Detection Feature Design
+
+## 1. Feature Overview
+
+The editor automatically detects errors and suggests fixes like VS Code. Analysis runs locally on the machine without calling an agent while typing.
+
+| Group | Feature | Display |
+| --- | --- | --- |
+| Error detection | Syntax errors, misspelled keywords, undeclared names, unused variables | Underlines and red highlights, quick-fix lightbulb |
+| Variable suggestions | Return variables, variables needing declaration | Ghost text, Tab to accept |
+| After editing a function | Update `return`, call sites, `async` | Quick-fix lightbulb |
+| Ask AI | When no rule can fix it | Triggered only when the user clicks |
+
+Example (Python):
+
+```python
 dev plus(a, b):
     c = a + b
     return d
-Vị trí	Thông báo	Gợi ý sửa
-dev	Từ khóa không hợp lệ	Đổi thành def
-d	d chưa được khai báo	Đổi thành c
-c	c được gán nhưng không dùng	Trả về c (cùng một sửa với d)
-VS Code thường chỉ làm mờ biến không dùng. Ở đây c được bôi đỏ.
-Giới hạn v1:
-• Đa ngôn ngữ
-• Chỉ phân tích trong một file, tối đa 5.000 dòng.
-• Không chắc thì im lặng. Ví dụ file có from x import * thì bỏ luật tên chưa khai báo.
-• Không tự sửa code, người chọn.
-2. Flow
-Backend dùng web-tree-sitter: đọc được nhiều ngôn ngữ và cả code đang viết dở. Cần ghim phiên bản thư viện và grammar tương thích nhau.
-Bắt lỗi
-Ngừng gõ 500 ms
-  → Renderer gửi { path, text, languageId, version }
+
+```
+
+| Location | Message | Suggested Fix |
+| --- | --- | --- |
+| `dev` | Invalid keyword | Change to `def` |
+| `d` | `d` is not declared | Change to `c` |
+| `c` | `c` is assigned but unused | Return `c` (same fix as `d`) |
+
+VS Code usually only dims unused variables. Here, `c` is highlighted in red.
+
+v1 Limitations:
+
+* Multi-language
+* Single-file analysis only, up to 5,000 lines
+* Stay silent when unsure. For example, if a file has `from x import *`, skip the undeclared-name rule
+* No auto-editing code; the user chooses
+
+## 2. Flow
+
+The backend uses `web-tree-sitter` to parse multiple languages, including incomplete code. Library and grammar versions must be pinned to compatible releases.
+
+### Error Detection
+
+```
+Pause typing 500 ms
+  → Renderer sends { path, text, languageId, version }
   ▼  IPC hint:analyze
-Backend: parse → dựng bảng scope → chạy các luật → tạo sửa nhanh
+Backend: parse → build scope table → run rules → generate quick fixes
   ▼  { version, diagnostics[], fixes[] }
-Renderer: version đã cũ → bỏ
-          còn đúng → setModelMarkers → người dùng bấm bóng đèn → áp dụng
-Nếu có lỗi cú pháp trong một hàm, chỉ báo lỗi cú pháp ở hàm đó. Riêng lỗi gõ sai từ khóa (dev) được nhận ra trước, parse thử lại với def, rồi mới chạy các luật còn lại.
-Gợi ý biến
-Con trỏ sau "return " hoặc ở tên chưa khai báo
+Renderer: stale version → discard
+          current → setModelMarkers → user clicks lightbulb → apply
+
+```
+
+If there is a syntax error inside a function, only report the syntax error for that function. Misspelled keywords (`dev`) are detected first, re-parsed with `def`, and then the remaining rules run.
+
+### Variable Suggestions
+
+```
+Cursor after "return " or on an undeclared name
   ▼  IPC hint:suggest { text, position, languageId }
-Backend: lấy biến trong scope → xếp hạng (chưa dùng, khai báo gần nhất)
-  ▼  { items[] } → hiện chữ mờ → Tab để nhận
-Sau khi sửa hàm
-Con trỏ vào hàm → backend lưu bản chụp (tham số, biến, return, async)
-Ngừng gõ → so với bản chụp → có khác biệt → tạo gợi ý trong cùng file
-Con trỏ rời hàm và không còn lỗi → cập nhật bản chụp
-3. Use case
-Mã	Tên UC	Đầu vào	Đầu ra
-UC-01	Phân tích file	Nội dung, ngôn ngữ, version	Cây cú pháp, bảng scope
-UC-02	Báo lỗi cú pháp và từ khóa	Cây cú pháp, danh sách từ khóa	Lỗi kèm vị trí, gợi ý từ đúng
-UC-03	Báo tên chưa khai báo	Bảng scope, danh sách built-in	Lỗi, tên gần đúng để thay
-UC-04	Báo biến không dùng	Bảng scope	Đánh dấu đỏ, gợi ý trả về hoặc xóa
-UC-05	Áp dụng sửa nhanh	Sửa đã chọn, version	Code được sửa, Ctrl+Z hoàn tác được
-UC-06	Gợi ý biến trả về	Vị trí sau return, scope	Chữ mờ chứa biểu thức trả về
-UC-07	Gợi ý khai báo biến	Tên chưa khai báo, scope	Dòng khai báo để chèn
-UC-08	Gợi ý sau khi sửa hàm	Bản chụp cũ, hàm mới	Danh sách chỗ cần cập nhật
-UC-09	Hỏi AI	Hàm đang lỗi, thông báo lỗi	Chuyển sang luồng Vá lỗi của auto-complete
-4. Cây file
-Phần phân tích nằm ở editor/backend/tool/hint/. Phần hiển thị bắt buộc ở renderer, nên đặt đối xứng tại editor/frontend/tool/hint/.
+Backend: collect in-scope variables → rank (unused, most recently declared)
+  ▼  { items[] } → show ghost text → Tab to accept
+
+```
+
+### After Editing a Function
+
+```
+Cursor enters function → backend saves snapshot (params, variables, return, async)
+Pause typing → compare against snapshot → diff found → generate suggestions in same file
+Cursor leaves function with no errors → update snapshot
+
+```
+
+## 3. Use Cases
+
+| ID | UC Name | Input | Output |
+| --- | --- | --- | --- |
+| UC-01 | Analyze file | Content, language, version | Syntax tree, scope table |
+| UC-02 | Report syntax and keyword errors | Syntax tree, keyword list | Error with location, suggested valid keyword |
+| UC-03 | Report undeclared names | Scope table, built-in list | Error, closest replacement name |
+| UC-04 | Report unused variables | Scope table | Red highlight, suggest return or delete |
+| UC-05 | Apply quick fix | Selected fix, version | Edited code, undoable with Ctrl+Z |
+| UC-06 | Suggest return variable | Position after `return`, scope | Ghost text containing return expression |
+| UC-07 | Suggest variable declaration | Undeclared name, scope | Declaration line to insert |
+| UC-08 | Suggest after function edit | Old snapshot, new function | List of locations to update |
+| UC-09 | Ask AI | Failing function, error message | Hand off to auto-complete's Patch Error flow |
+
+## 4. File Tree
+
+Analysis lives in `editor/backend/tool/hint/`. Rendering must live in the renderer, so mirror it symmetrically at `editor/frontend/tool/hint/`.
+
+```text
 modules/editor/
   backend/
-    index.js                  [sửa] nạp hint nếu thư mục tồn tại
-    tool/hint/                [mới]
+    index.js                  [edit] load hint if directory exists
+    tool/hint/                [new]
       index.js                register()
       ipc.js                  hint:analyze, hint:suggest
-      parser.js               nạp web-tree-sitter và grammar
-      scope.js                dựng bảng khai báo / sử dụng
+      parser.js               load web-tree-sitter and grammars
+      scope.js                build declaration / usage table
       rules/
         syntax.js             UC-02
         undefined-name.js     UC-03
@@ -69,22 +107,25 @@ modules/editor/
       suggest/
         return-value.js       UC-06
         declare.js            UC-07
-        change.js             UC-08, lưu bản chụp
-      fixes.js                gộp sửa trùng (c và d)
+        change.js             UC-08, save snapshot
+      fixes.js                merge duplicate fixes (c and d)
   frontend/
-    index.js                  [sửa] nạp hint
-    tool/hint/                [mới]
-      index.js                đăng ký provider
-      watch.js                debounce, kiểm version
-      markers.js              bôi đỏ
-      quick-fix.js            bóng đèn, nút Hỏi AI
-      inline.js               chữ mờ
+    index.js                  [edit] load hint
+    tool/hint/                [new]
+      index.js                register provider
+      watch.js                debounce, check version
+      markers.js              red highlights
+      quick-fix.js            lightbulb, Ask AI button
+      inline.js               ghost text
       hint.css
-src/preload/index.js          [sửa] window.api.hint
-package.json                  [sửa] thêm web-tree-sitter và grammar
-5. Thứ tự triển khai
-1.  UC-01, UC-03, UC-04, UC-05 cho Python, chạy được ví dụ trên với def.
-2.  UC-02 để bắt dev.
-3.  Thêm adapter JavaScript.
-4.  UC-06, UC-07.
-5.  UC-08, UC-09.
+src/preload/index.js          [edit] window.api.hint
+package.json                  [edit] add web-tree-sitter and grammars
+
+```
+
+## 5. Implementation Order
+
+1. UC-01, UC-03, UC-04, UC-05
+2. UC-02 to catch miss
+3. UC-06, UC-07.
+4. UC-08, UC-09.
