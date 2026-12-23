@@ -1,0 +1,66 @@
+workbench-auto-complete-preview .backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+workbench-auto-complete-preview .dialog {
+  width: min(920px, 90vw);
+  height: min(600px, 82vh);
+  background: var(--bg-primary, #1e1e1e);
+  border: 1px solid var(--border-color, #3c3c3c);
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+workbench-auto-complete-preview .header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-color, #3c3c3c);
+  color: var(--text-primary, #cccccc);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+workbench-auto-complete-preview .actions {
+  display: flex;
+  gap: 8px;
+}
+
+workbench-auto-complete-preview button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--border-color, #3c3c3c);
+  background: var(--bg-secondary, #252526);
+  color: var(--text-primary, #cccccc);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+workbench-auto-complete-preview button.accept {
+  background: var(--accent-color, #0e639c);
+  border-color: var(--accent-color, #0e639c);
+  color: #ffffff;
+}
+
+workbench-auto-complete-preview button svg {
+  width: 14px;
+  height: 14px;
+}
+
+workbench-auto-complete-preview #diff-mount {
+  flex: 1;
+  min-height: 0;
+}

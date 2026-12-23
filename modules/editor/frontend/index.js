@@ -5,6 +5,8 @@ import "./ed-editor-group/editor.js";
 import "./renderer/mount.js";
 import "./ed-mode-banner/mode-banner-mount.js";
 
+import.meta.glob("../backend/tool/*/frontend/index.js", { eager: true });
+
 registry.registerActivitybarItem({
   id: "explorer",
   icon: filesIcon,

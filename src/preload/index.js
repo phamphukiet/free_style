@@ -243,6 +243,9 @@ function getExposedApi() {
         return () => ipcRenderer.removeListener("editor:fs-changed", listener);
       },
     },
+    autoComplete: {
+      run: (payload) => ipcRenderer.invoke("auto-complete:run", payload),
+    },
     assets: {
       pick: invokeAssets("pick"),
       addUrl: invokeAssets("addUrl"),

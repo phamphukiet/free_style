@@ -7,6 +7,7 @@ import {
   applyModelOptions,
 } from "../renderer/mount.js";
 import { bindEditor } from "@shared/renderer/monaco/options.js";
+import { bindActions } from "@shared/renderer/monaco/actions.js";
 const modelOptions = ({ tabSize, insertSpaces }) => ({ tabSize, insertSpaces });
 
 
@@ -30,12 +31,14 @@ class EditorElement extends LitElement {
     this.instance = instance;
     window.addEventListener("workbench:close-file", this.handleFileClosed);
     this._unbind = bindEditor({ host: this });
+    this._unbindActions = bindActions({ host: this });
     this.showPath();
   }
 
   disconnectedCallback() {
     window.removeEventListener("workbench:close-file", this.handleFileClosed);
     this._unbind?.();
+    this._unbindActions?.();
     this.held.forEach((path) => releaseModel({ path, host: this }));
     this.held.clear();
     this.instance?.dispose();

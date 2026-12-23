@@ -3,6 +3,7 @@ const { ipcMain } = require("electron");
 const { readState, writeState } = require("../../../../src/main/state");
 const { registerSessionIpc } = require("../session/ipc");
 const { handleSend } = require("../send/handle-send");
+const { registerLlmService } = require("../service/llm");
 const { createLog } = require("../../../../shared/log");
 const log = createLog({ filename: __filename });
 const SEND_FALLBACK = {
@@ -12,6 +13,7 @@ const SEND_FALLBACK = {
 
 function register() {
   registerSessionIpc();
+  registerLlmService();
   ipcMain.handle("chat:send", (event, payload) =>
     log.say({
       task: "Receive",
